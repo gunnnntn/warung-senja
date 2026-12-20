@@ -1,7 +1,7 @@
 # Warung Senja — Game Masak 3D
 
 Dapur warung Indonesia saat matahari terbenam, dibangun dengan three.js dan
-standar grafik Lantern Skies v5: ACES tone mapping, bayangan PCF-soft 2048,
+standar grafik Lantern Skies v5: ACES tone mapping, bayangan PCF-soft 1536,
 matahari sore rendah menembus jendela, tekstur prosedural canvas di semua
 permukaan (kayu, plester, ubin, genteng, keramik) lengkap dengan normal map
 Sobel dan roughness map, blok perkotaan senja di luar jendela, api biru
@@ -17,7 +17,7 @@ mengkilap), potongan wajan mengikuti bentuk bahan dan menggelap sesuai
 kematangan, minyak mengkilap + percikan saat mengaduk, uap berlapis, asap
 gelap saat gosong, dinding jelaga, ubin retak, handuk bergelombang,
 kalender dinding, berkas cahaya senja + debu melayang, kalibrasi cahaya
-(matahari lebih rendah/oranye, rim light, exposure 1.10), vignette ala
+(matahari lebih rendah/oranye, rim light, exposure 1.06), vignette ala
 depth-of-field, ikon piring hidangan + mood kesabaran di kartu pesanan,
 dan getaran kamera halus saat sajian SEMPURNA.
 
@@ -54,8 +54,8 @@ kamera TPP di luar (jalan `WASD`), kamera masak di dapur, `C` tetap.
 5. Capai **target koin** sebelum hari berakhir. Pelanggan pergi kalau
    kesabarannya habis — pelanggan buru-buru membayar tip lebih besar,
    pesanan besar membayar dobel.
-6. Hari berikutnya resep baru terbuka (Nasi Goreng → Mie Goreng →
-   Sate Ayam → Sup Sayur → Rendang) dan kamu memilih **satu upgrade dapur**
+6. Resep terbuka bertahap (hari 1 Nasi Goreng + Mie Goreng, hari 2 Sate Ayam,
+   hari 3 Sup Sayur, hari 4 Rendang) dan kamu memilih **satu upgrade dapur**
    antar-hari (kompor cepat / kursi nyaman / pelayanan ramah).
    **Bumbu spesial** (`B`, 3×/hari) memberi bonus koin untuk sajian matang.
    Combo sajian berurutan menaikkan skor.
@@ -70,11 +70,11 @@ kamera TPP di luar (jalan `WASD`), kamera masak di dapur, `C` tetap.
 | Sajikan | tombol Sajikan | `Enter` |
 | Buang masakan | tombol Buang | `X` |
 | Bumbu spesial | klik toples bumbu | `B` |
-| Pilih pesanan | klik kartu pesanan | — |
+| Pilih pesanan | klik kartu pesanan | Tab + Enter/Spasi pada kartu |
 | Keluar / ngobrol / pulang | — | `E` |
 | Beli paket di warung | klik panel | `F` |
 | Kamera dapur | — | `C` |
-| Pause / suara | — | `P`/`Esc` · `M` |
+| Pause / suara | tombol pause | `P`/`Esc` · `M` (Esc menutup dialog dulu) |
 | Jalan di luar rumah | — | `WASD` / panah |
 
 ## Menjalankan
@@ -116,7 +116,7 @@ kunci API — dialog AI eksternal hanya hook opsional `window.WS_NPC_AI`.
 HUD mengikuti konteks: di dapur tampil penuh (bahan, meter kematangan,
 api, sajikan/buang, checklist resep); di luar rumah tombol masak hilang,
 tersisa status atas ringkas, ringkasan pesanan kecil, petunjuk interaksi,
-dan panel belanja/dialog hanya saat berinteraksi. Kampung diperluas jadi
+panel belanja muncul saat dekat etalase warung, dialog hanya saat berinteraksi. Kampung diperluas jadi
 **14 rumah warga** di luar rumah kita + warung sembako: 4 rumah NPC lama
 + 10 rumah tambahan di ujung jalan dan baris belakang lewat gang, semua
 beda warna fasad/trim/atap/setback/teras/carport. Ada **lapangan kampung**
@@ -138,6 +138,8 @@ harga paket akrab setelah cukup akrab, dan panel toko menampilkan stok saat ini.
 - `game/src/kitchen.js` — dapur, kompor/api/uap, jendela + blok kota senja
 - `game/src/ingredients.js` — mangkuk bahan, botol kecap, bumbu, potongan wajan
 - `game/src/orders.js` — resep, bahan, pelanggan
+- `game/src/chef.js` — model koki + animasi
+- `shoot.mjs` — screenshot pose + playtest QA otomatis
 - `game/src/audio.js` — suara prosedural WebAudio (desis, lonceng, koin…)
 - `game/src/neighborhood.js` — layout kavling kota, jalan berkelok, rumah kita, warung sembako, 14 rumah warga, lapangan/kebun
 - `game/src/npcs.js` — data 10 NPC + mesin dialog lokal kontekstual
@@ -157,3 +159,5 @@ harga paket akrab setelah cukup akrab, dan panel toko menampilkan stok saat ini.
 ![Dialog dan belanja Bu Lastri](screenshots/shot-6.jpg)
 
 Lisensi: MIT.
+
+Catatan versi: v3/v4 adalah perbaikan visual kecil (koki proporsional, handuk/plate) yang digabung dalam riwayat commit, bukan rilis terpisah.

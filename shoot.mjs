@@ -3,6 +3,13 @@ import { chromium } from '/home/hatch/workspace/custom-skills/playwright-skill/n
 import { mkdirSync, writeFileSync } from 'node:fs';
 const exe='/home/hatch/workspace/makefun/.shot-tools/browsers/chromium_headless_shell-1187/chrome-linux/headless_shell';
 const args=process.argv.slice(2);
+const known=new Set(['--play','--out','--w','--h']);
+for(let i=0;i<args.length;i++){const a=args[i];
+  if(/^[1-7]$/.test(a))continue;
+  if(!known.has(a)){console.error('Argumen tidak dikenal: '+a);process.exit(2);}
+  if(a!=='--play'){const v=args[++i];
+    if(v===undefined||((a==='--w'||a==='--h')&&(!/^\d+$/.test(v)||+v<200||+v>4000))){
+      console.error('Nilai tidak valid untuk '+a);process.exit(2);}}}
 const play=args.includes('--play');
 const poses=args.filter(a=>/^\d$/.test(a)).map(Number);
 const list=poses.length?poses:(play?[]:[1,2,3,4,5,6,7]);
@@ -83,6 +90,12 @@ if(play){
       for(let i=0;i<300&&!W.state.nearShop;i++)await new Promise(r=>setTimeout(r,500));
       log.nearShop=W.state.nearShop;
       await new Promise(r=>setTimeout(r,400));log.hudShop=hudState();
+      log.dialogOpen=W.interact()===true;
+      await new Promise(r=>setTimeout(r,300));
+      log.hudDialog=hudState();
+      log.buyBlockedInDialog=W.buyPack()===false;
+      W.closeDialog();
+      await new Promise(r=>setTimeout(r,200));
       log.buyPack=W.buyPack();
       log.stockAfterBuy=Object.values(W.state.stock).reduce((a,b)=>a+b,0);
       log.stockGain=log.stockAfterBuy-stockBefore;
@@ -121,7 +134,7 @@ if(play){
       log.relationCap=window.WS_NPCS.choose({id:'lastri',choices:[{delta:99,reply:'tes'}]},0).relation;
       log.voiceTypes=Object.keys(window.WS_AUDIO.voiceTypes||{}).length;
       log.npcCount=W.hood.npcSpots.length;
-      log.assertions={
+      log.assertions={dialogBuyBlocked:log.dialogOpen===true&&log.hudDialog.dialog===true&&log.buyBlockedInDialog===true,
         version:log.version==='7.0.0',
         layout:log.layoutAudit.residentHouses===14&&log.layoutAudit.totalBuildings===16&&log.layoutAudit.overlaps.length===0&&log.layoutAudit.roadViolations.length===0&&log.layoutAudit.fieldOverlaps.length===0,
         hudKitchen:log.hudKitchen.bottom&&log.hudKitchen.ingredients&&log.hudKitchen.recipe&&log.hudKitchen.orders&&!log.hudKitchen.compact,

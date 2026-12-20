@@ -20,6 +20,10 @@
   .dof.bottom{bottom:0;background:linear-gradient(0deg,rgba(16,8,3,.46),transparent)}
   #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
   #hud button{pointer-events:auto;cursor:pointer;font-family:inherit}
+  #hud .panel,#hud .order-card{pointer-events:auto}
+  #hud button:focus-visible,#hud .order-card:focus-visible,#hud input:focus-visible{outline:3px solid #ffe9bd;outline-offset:2px}
+  .orders,.recipe,.shop,.dialog{max-height:calc(100vh - 150px);overflow:auto}
+  #hud.hud-dialog-open .prompt{display:none}
   .panel{background:linear-gradient(165deg,rgba(54,34,19,.82),rgba(24,14,8,.82));border:1px solid rgba(244,207,142,.42);
     border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,233,189,.16);backdrop-filter:blur(4px)}
   .dim{opacity:.65;font-size:.86em}
@@ -101,7 +105,7 @@
   .ing-btn.needed{border-color:#f4cf8e;box-shadow:0 0 9px rgba(244,207,142,.45)}
   .ing-btn.in-wok{background:rgba(93,138,66,.55);border-color:#9ed07a;color:#dff2c8}
   /* hint + toast */
-  .hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
+  .hint{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
     padding:7px 18px;font-size:13.5px;white-space:nowrap;opacity:.94}
   .toast{position:absolute;top:128px;left:50%;transform:translate(-50%,-8px);
     background:rgba(26,16,10,.88);border:1px solid rgba(244,207,142,.55);border-radius:12px;
@@ -201,6 +205,7 @@
     .touch-actions button{width:64px;height:64px;border-radius:50%;border:1px solid rgba(244,207,142,.65);
       background:rgba(84,48,24,.82);color:#fff2d0;font-weight:bold;font-size:17px;line-height:1.05;touch-action:manipulation}
     .touch-actions span{font-size:10.5px;font-weight:normal}
+    .heat-btns button,.ing-btn,.shop-btn,.dialog-btn,.trash{min-height:44px}
     #hud.hud-outside .hint{display:none}
     #hud.hud-outside .prompt{bottom:198px;max-width:92vw;text-align:center}
   }
@@ -227,13 +232,19 @@
     .ing-btn{font-size:12px;padding:6px}.prompt{bottom:112px;max-width:94vw;text-align:center}
     .dialog{bottom:64px;width:94vw}.shop{top:92px;right:8px;width:190px;max-height:62vh;overflow:auto}
     .card{max-height:92vh;overflow:auto;padding:20px}.card h1{font-size:28px}
+    .topbar{gap:5px;font-size:11px;padding:6px 7px}.brand{font-size:13px}
+    #hud.hud-kitchen .prompt{display:none}
+    #hud.hud-outside .objective{top:48px;max-width:calc(100vw - 190px);font-size:11.5px}
+    .compact-orders{max-width:150px;font-size:12px}
+    .toast{top:96px;max-width:92vw;font-size:15px;padding:9px 14px}
+    .orders,.recipe{max-height:34vh}
   }
   @media (max-height:500px){
     .card{max-height:94vh;overflow:auto;padding:16px 22px}.card ol{line-height:1.35}
     .objective{display:none}.orders{top:56px}.recipe{top:56px}
   }
   @media (prefers-reduced-motion:reduce){
-    .serve.ready,.prompt{animation:none}.toast,.order-card,.patience-fill{transition:none}
+    .serve.ready,.prompt{animation:none}.toast,.order-card,.patience-fill,.combo,.needle{transition:none}
   }
 </style>
 </head>

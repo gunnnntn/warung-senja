@@ -61,9 +61,9 @@ function init(callbacks){
   bottom.innerHTML=`
     <div class="meter-wrap">
       <div class="meter-labels"><span>Mentah</span><span class="green">Matang ✓</span><span class="red">Gosong!</span></div>
-      <div class="meter"><div class="zone zone-raw"></div><div class="zone zone-good"></div><div class="zone zone-burn"></div>
+      <div class="meter" role="progressbar" aria-label="Kematangan" aria-valuemin="0" aria-valuemax="130" aria-valuenow="0"><div class="zone zone-raw"></div><div class="zone zone-good"></div><div class="zone zone-burn"></div>
         <div class="needle" id="h-needle"></div></div>
-      <div class="cook-state" id="h-cook-state">Masukkan bahan sesuai resep</div>
+      <div class="cook-state" id="h-cook-state" aria-live="polite">Masukkan bahan sesuai resep</div>
     </div>
     <div class="heat-wrap">
       <div class="heat-label">Api <span class="dim">(Q/W)</span></div>
@@ -90,9 +90,9 @@ function init(callbacks){
     ingRow.appendChild(b);});
   root.appendChild(ingRow);
   // objective pill + interact prompt + shop panel (v5)
-  const objective=el('div','panel objective');objective.id='h-objective';root.appendChild(objective);
-  const prompt=el('div','panel prompt hidden');prompt.id='h-prompt';root.appendChild(prompt);
-  const shop=el('div','panel shop hidden');shop.id='h-shop';
+  const objective=el('div','panel objective');objective.id='h-objective';objective.setAttribute('aria-live','polite');root.appendChild(objective);
+  const prompt=el('div','panel prompt hidden');prompt.id='h-prompt';prompt.setAttribute('aria-live','polite');root.appendChild(prompt);
+  const shop=el('div','panel shop hidden');shop.id='h-shop';shop.setAttribute('role','region');shop.setAttribute('aria-label','Warung Sembako Bu Lastri');
   shop.innerHTML=`<div class="shop-title">🏪 Warung Sembako Bu Lastri</div>
     <div class="shop-sub">Klik bahan untuk beli (+3 stok), atau paket hemat:</div>`;
   window.WS_DATA.INGREDIENTS.forEach(ing=>{
@@ -101,7 +101,7 @@ function init(callbacks){
   const pack=el('button','shop-btn pack','📦 Paket Semua Bahan +3 · 🪙18');pack.dataset.pack='1';
   pack.addEventListener('click',()=>cb.onBuyPack());shop.appendChild(pack);
   root.appendChild(shop);
-  const dialog=el('div','panel dialog hidden');dialog.id='h-dialog';root.appendChild(dialog);
+  const dialog=el('div','panel dialog hidden');dialog.id='h-dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-label','Dialog warga');root.appendChild(dialog);
   els.dialog=dialog;
   // touch controls for outside exploration (shown on coarse pointers / narrow screens)
   const touch=el('div','touch-controls');
@@ -225,9 +225,9 @@ function update(st){if(!update._blur){update._blur=true;document.addEventListene
         <div style="flex:1"><div class="oc-name">${o.customer.name}${o.big?' · PESANAN BESAR':''}</div>
         <div class="oc-dish">${o.recipe.name} · 🪙${o.price}</div></div>
         <span class="oc-plate" title="${o.recipe.name}">${dishIcon}</span></div>
-        <div class="patience"><div class="patience-fill" data-uid="${o.uid}"></div></div>
+        <div class="patience" role="progressbar" aria-label="Kesabaran pelanggan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="patience-fill" data-uid="${o.uid}"></div></div>
         <div class="oc-mood" data-mood="${o.uid}">😊 santai</div>`;
-      card.tabIndex=0;card.dataset.uid=o.uid;card.setAttribute('role','button');card.setAttribute('aria-label','Pilih pesanan '+o.recipe.name);
+      card.tabIndex=0;card.dataset.uid=o.uid;card.setAttribute('role','button');card.setAttribute('aria-label',`Pilih pesanan ${o.recipe.name} untuk ${o.customer.name}, harga ${o.price} koin${o.big?', pesanan besar':''}`);
       card.addEventListener('click',()=>cb.onSelectOrder(o.uid));
       card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cb.onSelectOrder(o.uid);}});
       els.orders.appendChild(card);});
@@ -237,7 +237,7 @@ function update(st){if(!update._blur){update._blur=true;document.addEventListene
   st.orders.forEach(o=>{
     const fill=els.orders.querySelector(`[data-uid="${o.uid}"]`);if(!fill)return;
     const f=Math.max(0,o.patience/o.patienceMax);
-    fill.style.width=(f*100)+'%';
+    fill.style.width=(f*100)+'%';if(fill.parentElement)fill.parentElement.setAttribute('aria-valuenow',String(Math.round(f*100)));
     fill.style.background=f>0.5?'linear-gradient(90deg,#5d8a42,#9ed07a)':f>0.25?'linear-gradient(90deg,#c98a2e,#e8bc5a)':'linear-gradient(90deg,#a83c2a,#e06a52)';
     const mood=els.orders.querySelector(`[data-mood="${o.uid}"]`);
     if(mood){mood.textContent=f>0.55?'😊 santai':f>0.3?'😐 menunggu…':f>0.15?'😟 mulai gelisah':'😤 hampir pergi!';
@@ -267,7 +267,9 @@ function update(st){if(!update._blur){update._blur=true;document.addEventListene
     if(stockEl&&st.stock){const n=st.stock[id];
       stockEl.textContent='×'+n;
       stockEl.className='stock'+(n<=0?' out':n<=2?' low':'');}
-    b.classList.toggle('out-stock',!!st.stock&&st.stock[id]<=0);});
+    b.classList.toggle('out-stock',!!st.stock&&st.stock[id]<=0);
+    b.disabled=!!st.stock&&st.stock[id]<=0;
+    b.setAttribute('aria-pressed',st.wokItems.includes(id)?'true':'false');});
   // objective / prompt / shop (v5)
   if(els.objective){els.objective.textContent=st.objective||'';
     els.objective.style.display=st.objective?'':'none';}
@@ -276,25 +278,27 @@ function update(st){if(!update._blur){update._blur=true;document.addEventListene
   if(els.shop){els.shop.classList.toggle('hidden',!shopping);
     if(st.prices)els.shop.querySelectorAll('[data-price]').forEach(sp=>{sp.textContent=st.prices[sp.dataset.price];});
     els.shop.querySelectorAll('[data-shop-stock]').forEach(sp=>{sp.textContent=st.stock?st.stock[sp.dataset.shopStock]:'-';});
-    els.shop.querySelectorAll('[data-buy]').forEach(b=>{b.disabled=st.coins<(st.prices?st.prices[b.dataset.buy]:999);});
+    els.shop.querySelectorAll('[data-buy]').forEach(b=>{b.disabled=st.paused||st.dialogOpen||st.coins<(st.prices?st.prices[b.dataset.buy]:999);});
     const pack=els.shop.querySelector('[data-pack]');
-    if(pack){const price=st.packPrice||18;pack.disabled=st.coins<price;
+    if(pack){const price=st.packPrice||18;pack.disabled=st.paused||st.dialogOpen||st.coins<price;
       pack.textContent=`📦 Paket Semua Bahan +3 · 🪙${price}${price<18?' (akrab)':''}`;}}
   // cook meter: cook 0..130 mapped to %
   const pct=Math.min(100,st.cook/130*100);
-  els.needle.style.left=pct+'%';
+  els.needle.style.left=pct+'%';const meter=els.bottom.querySelector('.meter');if(meter)meter.setAttribute('aria-valuenow',String(Math.round(st.cook)));
   let stateTxt,cls='';
   if(st.burnt){stateTxt='🔥 GOSONG! Buang (X) dan masak ulang';cls='bad';}
   else if(!st.wokItems.length)stateTxt='Masukkan bahan sesuai resep';
   else if(active&&st.wokItems.length<active.recipe.items.length)stateTxt='Bahan belum lengkap…';
   else if(st.cook<55)stateTxt='Masih mentah — aduk terus!';
   else if(st.cook<78)stateTxt='Hampir matang…';
-  else if(st.cook<=105){stateTxt='✓ MATANG! Sajikan sekarang (Enter)';cls='good';}
+  else if(st.cook<86){stateTxt='Matang ringan — zona sempurna 86–102';cls='good';}
+  else if(st.cook<=102){stateTxt='⭐ SEMPURNA! Sajikan sekarang (Enter)';cls='good';}
+  else if(st.cook<=108){stateTxt='✓ Matang — sajikan sekarang (Enter)';cls='good';}
   else{stateTxt='⚠ Hampir gosong — sajikan / kecilkan api!';cls='warn';}
   els.cookState.textContent=stateTxt;els.cookState.className='cook-state '+cls;
   els.serveBtn.classList.toggle('ready',cls==='good');
-  els.bottom.querySelectorAll('[data-heat]').forEach(b=>
-    b.classList.toggle('sel',+b.dataset.heat===st.heat));
+  els.bottom.querySelectorAll('[data-heat]').forEach(b=>{
+    const sel=+b.dataset.heat===st.heat;b.classList.toggle('sel',sel);b.setAttribute('aria-pressed',sel?'true':'false');});
   els.stir.innerHTML=st.stirring?'🌀 Mengaduk… desis makin kencang!':'Tahan <b>Spasi</b> / klik wajan = aduk';
   els.stir.classList.toggle('on',st.stirring);
 }

@@ -1,7 +1,12 @@
 // Warung Senja — procedural WebAudio (no external assets)
 (function(){
 'use strict';
-let ctx=null,master=null,sizzleGain=null,sizzleFilter=null,muted=false,volume=0.5;
+let ctx=null,master=null,sizzleGain=null,sizzleFilter=null,muted=false,volume=0.5,voiceCache=[];
+try{const saved=JSON.parse(localStorage.getItem('warung-senja-audio')||'null');
+  if(saved){muted=!!saved.muted;volume=Math.max(0,Math.min(1,+saved.volume||0.5));}}catch(e){}
+function saveAudioSettings(){try{localStorage.setItem('warung-senja-audio',JSON.stringify({muted,volume}));}catch(e){}}
+function refreshVoices(){try{voiceCache=window.speechSynthesis?speechSynthesis.getVoices():[];}catch(e){voiceCache=[];}}
+if(window.speechSynthesis){refreshVoices();speechSynthesis.onvoiceschanged=refreshVoices;}
 const VOICE_TYPES={lastri:{pitch:1.05,rate:0.98},darto:{pitch:0.72,rate:0.88},rina:{pitch:1.18,rate:1.02},udin:{pitch:0.92,rate:1.05},ratna:{pitch:0.96,rate:0.92},bambang:{pitch:0.78,rate:0.94},sinta:{pitch:1.28,rate:1.08},wiryo:{pitch:0.62,rate:0.82},dimas:{pitch:1.0,rate:1.12},raka:{pitch:1.38,rate:1.1}};
 function ensure(){
   if(ctx){if(ctx.state==='suspended')ctx.resume();return true;}
@@ -39,13 +44,23 @@ function noiseHit(dur,freq,vol,type){
 window.WS_AUDIO={
   unlock:ensure,
   voiceTypes:VOICE_TYPES,
-  setMuted(v){muted=!!v;if(master)master.gain.value=muted?0:volume;if(muted)this.cancelSpeech();return muted;},
+  setMuted(v){muted=!!v;if(master)master.gain.value=muted?0:volume;if(muted)this.cancelSpeech();saveAudioSettings();return muted;},
   toggleMute(){return this.setMuted(!muted);},
   isMuted(){return muted;},
   getVolume(){return volume;},
   cancelSpeech(){try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}},
-  setVolume(v){volume=Math.max(0,Math.min(1,v));if(master&&!muted)master.gain.value=volume;return volume;},
-  speak(npc,text){if(muted||!window.speechSynthesis||!text)return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/[\u{1F300}-\u{1FAFF}]/gu,''));u.lang='id-ID';const t=VOICE_TYPES[npc&&npc.id]||{pitch:1,rate:1};u.pitch=t.pitch;u.rate=t.rate;u.volume=volume;const vs=speechSynthesis.getVoices();const idv=vs.find(v=>/^id/i.test(v.lang));if(idv)u.voice=idv;speechSynthesis.speak(u);return true;}catch(e){return false;}},
+  setVolume(v){volume=Math.max(0,Math.min(1,v));if(master&&!muted)master.gain.value=volume;saveAudioSettings();return volume;},
+  speak(npc,text){if(muted||!window.speechSynthesis||!text)return false;try{
+    const wasSpeaking=speechSynthesis.speaking||speechSynthesis.pending;
+    speechSynthesis.cancel();speechSynthesis.resume();
+    const u=new SpeechSynthesisUtterance(String(text).replace(/[\u{1F300}-\u{1FAFF}]/gu,''));
+    u.lang='id-ID';const t=VOICE_TYPES[npc&&npc.id]||{pitch:1,rate:1};u.pitch=t.pitch;u.rate=t.rate;u.volume=volume;
+    if(!voiceCache.length)refreshVoices();
+    const idv=voiceCache.find(v=>/^id[-_]/i.test(v.lang))||voiceCache.find(v=>/^id/i.test(v.lang));
+    if(idv)u.voice=idv;
+    const run=()=>{if(!muted)speechSynthesis.speak(u);};
+    if(wasSpeaking)setTimeout(run,60);else run();
+    return true;}catch(e){return false;}},
   setSizzle(level){ // 0..1
     if(!ctx||!sizzleGain)return;const t=ctx.currentTime;
     sizzleGain.gain.cancelScheduledValues(t);

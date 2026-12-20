@@ -109,27 +109,32 @@ const NPCS=[
            {label:'"Mau bantuin di warung nggak?"',reply:'Mau! Aku bisa angkat piring. Tapi jangan suruh motong cabai ya, pedas!',delta:1}]},
 ];
 const memory={}; // id -> {talks, relation, lastLine}
-NPCS.forEach(n=>memory[n.id]={talks:0,relation:0,lastLine:-1});
+NPCS.forEach(n=>memory[n.id]={talks:0,relation:0,lastLine:-1,lastRewardDay:0});
 function pickLine(npc,ctx){
   const m=memory[npc.id];
-  if(ctx&&ctx.carrying&&npc.carrying)return npc.carrying;
-  if(ctx&&ctx.lowStock&&npc.lowStock)return npc.lowStock;
-  let i=(m.talks+((ctx&&ctx.day)||1))%npc.greet.length;
-  if(i===m.lastLine)i=(i+1)%npc.greet.length;
-  m.lastLine=i;
-  let line=npc.greet[i];
+  let line;
+  if(ctx&&ctx.carrying&&npc.carrying)line=npc.carrying;
+  else if(ctx&&ctx.lowStock&&npc.lowStock)line=npc.lowStock;
+  else{
+    let i=(m.talks+((ctx&&ctx.day)||1))%npc.greet.length;
+    if(i===m.lastLine)i=(i+1)%npc.greet.length;
+    m.lastLine=i;line=npc.greet[i];
+  }
   if(m.talks>=3&&m.relation>=3)line+=' Kita udah akrab ya sekarang, senang deh.';
   else if(m.talks>=2)line+=' Sering ketemu kita akhir-akhir ini.';
   if(ctx&&ctx.served>=5)line+=' Warungmu rame banget hari ini, mantap!';
+  if(ctx&&ctx.lastDish)line+=' Tadi '+ctx.lastDish+'-mu kedengaran laris.';
+  if(ctx&&ctx.coins>=120)line+=' Saldo warungmu lagi sehat nih.';
+  else if(ctx&&ctx.coins<10)line+=' Koin lagi tipis ya, pelan-pelan aja.';
   return line;
 }
 function talk(npc,ctx){
   const m=memory[npc.id];m.talks++;
   return {npc,text:pickLine(npc,ctx),choices:npc.choices,relation:m.relation,talks:m.talks};
 }
-function choose(npc,idx){
+function choose(npc,idx,day){
   const m=memory[npc.id],c=npc.choices[idx];
-  if(c)m.relation=Math.max(0,Math.min(12,m.relation+(c.delta||0)));
+  if(c&&m.lastRewardDay!==day){m.relation=Math.max(0,Math.min(12,m.relation+(c.delta||0)));m.lastRewardDay=day;}
   return {text:c?c.reply:'',relation:m.relation};
 }
 window.WS_NPCS={list:NPCS,memory,talk,choose,

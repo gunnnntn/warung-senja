@@ -173,7 +173,7 @@ function build(scene){
     flyers.push({m,t:0,from:new THREE.Vector3(x,1.45,z),to:new THREE.Vector3(1.72,1.62,0.02)});}
   function updateFlyers(dt){
     for(let i=flyers.length-1;i>=0;i--){const f=flyers[i];f.t+=dt*2.4;
-      if(f.t>=1){scene.remove(f.m);flyers.splice(i,1);continue;}
+      if(f.t>=1){scene.remove(f.m);f.m.geometry.dispose();f.m.material.dispose();flyers.splice(i,1);continue;}
       f.m.position.lerpVectors(f.from,f.to,f.t);
       f.m.position.y+=Math.sin(f.t*Math.PI)*0.85;
       f.m.rotation.x+=dt*9;f.m.rotation.y+=dt*7;f.m.scale.setScalar(1-f.t*0.35);}}
