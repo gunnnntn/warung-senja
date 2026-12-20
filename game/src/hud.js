@@ -1,9 +1,42 @@
 // Warung Senja — DOM HUD (dark translucent panels, readable over 3D)
 (function(){
 'use strict';
-let els={},cb={},orderSig='',toastTimer=null,rootEl=null;
+let els={},cb={},orderSig='',toastTimer=null,rootEl=null,overlayState=null;
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e;}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function overlayFocusables(overlay){
+  return [...overlay.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])')]
+    .filter(e=>e.getClientRects().length>0);
+}
+function activateOverlay(overlay){
+  if(!overlay||!rootEl)return;
+  if(overlayState&&overlayState.overlay!==overlay)deactivateOverlay(overlayState.overlay,false);
+  if(!overlayState){
+    const inerted=[...rootEl.children].filter(e=>e!==overlay);
+    inerted.forEach(e=>{try{e.inert=true;}catch(err){}});
+    overlayState={overlay,previousFocus:document.activeElement,inerted};
+  }
+  if(!overlay.dataset.focusTrap){
+    overlay.dataset.focusTrap='1';
+    overlay.addEventListener('keydown',e=>{
+      if(e.key!=='Tab')return;
+      const items=overlayFocusables(overlay);if(!items.length)return;
+      const first=items[0],last=items[items.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+    });
+  }
+  const first=overlayFocusables(overlay)[0];
+  if(first)first.focus({preventScroll:true});
+}
+function deactivateOverlay(overlay,restore=true){
+  if(!overlayState||overlayState.overlay!==overlay)return;
+  const prev=overlayState.previousFocus;
+  overlayState.inerted.forEach(e=>{try{e.inert=false;}catch(err){}});
+  overlayState=null;
+  if(restore&&prev&&prev!==document.body&&prev.isConnected&&prev.focus)prev.focus({preventScroll:true});
+}
 function init(callbacks){
   cb=callbacks;
   const root=document.getElementById('hud');rootEl=root;
@@ -42,11 +75,13 @@ function init(callbacks){
     <div class="action-btns">
       <button id="btn-serve" class="serve">🍽 Sajikan <span class="key">Enter</span></button>
       <button id="btn-trash" class="trash">🗑 Buang <span class="key">X</span></button>
+      <button id="btn-exit" class="trash exit-btn">🚪 Keluar beli bahan</button>
     </div>`;
   root.appendChild(bottom);
   bottom.querySelectorAll('[data-heat]').forEach(b=>b.addEventListener('click',()=>cb.onHeat(+b.dataset.heat)));
   bottom.querySelector('#btn-serve').addEventListener('click',()=>cb.onServe());
   bottom.querySelector('#btn-trash').addEventListener('click',()=>cb.onTrash());
+  bottom.querySelector('#btn-exit').addEventListener('click',()=>cb.onInteract&&cb.onInteract());
   // ingredient buttons (bottom-left row) with stock counts
   const ingRow=el('div','ing-row');
   window.WS_DATA.INGREDIENTS.forEach(ing=>{
@@ -93,6 +128,10 @@ function init(callbacks){
   });
   touch.querySelector('[data-touch-act="interact"]').addEventListener('click',()=>cb.onInteract&&cb.onInteract());
   touch.querySelector('[data-touch-act="pack"]').addEventListener('click',()=>cb.onBuyPack&&cb.onBuyPack());
+  const pauseBtn=el('button','pause-btn','⏸');pauseBtn.type='button';
+  pauseBtn.setAttribute('aria-label','Pause dan pengaturan');
+  pauseBtn.addEventListener('click',()=>cb.onPause&&cb.onPause());
+  root.appendChild(pauseBtn);
   // controls hint
   const hint=el('div','panel hint',
     `Klik mangkuk / <b>1–8</b> bahan &nbsp;·&nbsp; <b>Q/W</b> api &nbsp;·&nbsp; tahan <b>Spasi</b> aduk &nbsp;·&nbsp; <b>Enter</b> sajikan &nbsp;·&nbsp; <b>E</b> keluar / beli / pulang &nbsp;·&nbsp; <b>WASD</b> jalan di luar &nbsp;·&nbsp; <b>C</b> kamera TPP`);
@@ -138,16 +177,17 @@ function init(callbacks){
   muteBtn.addEventListener('click',()=>{if(cb.onMute)cb.onMute();syncMute();});
   pause.querySelector('#volume-range').addEventListener('input',e=>{if(cb.onVolume)cb.onVolume(+e.target.value/100);});
   pause.querySelector('#btn-resume').addEventListener('click',()=>cb.onResume&&cb.onResume());
-  els={top,orders,compact,recipe,bottom,ingRow,toast,tut,day,pause,touch,objective,prompt,shop,hint,dialog:document.getElementById('h-dialog'),
+  els={top,orders,compact,recipe,bottom,ingRow,toast,tut,day,pause,touch,pauseBtn,syncMute,volumeRange:pause.querySelector('#volume-range'),objective,prompt,shop,hint,dialog:document.getElementById('h-dialog'),
     dayNum:top.querySelector('#h-day'),time:top.querySelector('#h-time'),
     coins:top.querySelector('#h-coins'),target:top.querySelector('#h-target'),
     score:top.querySelector('#h-score'),combo:top.querySelector('#h-combo'),
     comboWrap:top.querySelector('#h-combo-wrap'),spice:top.querySelector('#h-spice'),
     needle:bottom.querySelector('#h-needle'),cookState:bottom.querySelector('#h-cook-state'),
     stir:bottom.querySelector('#h-stir'),serveBtn:bottom.querySelector('#btn-serve')};
+  activateOverlay(tut);
 }
 function fmtTime(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
-function update(st){if(!update._blur){update._blur=true;document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))e.target.closest('button').blur();});}
+function update(st){if(!update._blur){update._blur=true;document.addEventListener('click',e=>{if(e.detail>0&&e.target.closest&&e.target.closest('button'))e.target.closest('button').blur();});}
   const inKitchen=st.mode==='kitchen';
   const shopping=!inKitchen&&!!st.nearShop;
   if(rootEl){rootEl.classList.toggle('hud-kitchen',inKitchen);
@@ -176,7 +216,8 @@ function update(st){if(!update._blur){update._blur=true;document.addEventListene
   els.spice.textContent=st.spice+(st.spiceArmed?' (aktif!)':'');
   // orders
   const sig=st.orders.map(o=>o.uid).join(',')+'|'+st.activeUid;
-  if(sig!==orderSig){orderSig=sig;els.orders.innerHTML='';
+  if(sig!==orderSig){const focusedUid=document.activeElement&&els.orders.contains(document.activeElement)?document.activeElement.dataset.uid:null;
+    orderSig=sig;els.orders.innerHTML='';
     st.orders.forEach(o=>{
       const card=el('div','panel order-card'+(o.uid===st.activeUid?' active':'')+(o.big?' big':''));
       const dishIcon={'Nasi Goreng':'🍳','Mie Goreng':'🍜','Sate Ayam':'🍢','Sup Sayur':'🍲','Rendang':'🥘'}[o.recipe.name]||'🍽';
@@ -186,11 +227,12 @@ function update(st){if(!update._blur){update._blur=true;document.addEventListene
         <span class="oc-plate" title="${o.recipe.name}">${dishIcon}</span></div>
         <div class="patience"><div class="patience-fill" data-uid="${o.uid}"></div></div>
         <div class="oc-mood" data-mood="${o.uid}">😊 santai</div>`;
-      card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Pilih pesanan '+o.recipe.name);
+      card.tabIndex=0;card.dataset.uid=o.uid;card.setAttribute('role','button');card.setAttribute('aria-label','Pilih pesanan '+o.recipe.name);
       card.addEventListener('click',()=>cb.onSelectOrder(o.uid));
       card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cb.onSelectOrder(o.uid);}});
       els.orders.appendChild(card);});
     if(!st.orders.length)els.orders.innerHTML='<div class="panel order-card dim-card">Menunggu pelanggan…</div>';
+    if(focusedUid){const again=els.orders.querySelector(`[data-uid="${focusedUid}"]`);if(again)again.focus({preventScroll:true});}
   }
   st.orders.forEach(o=>{
     const fill=els.orders.querySelector(`[data-uid="${o.uid}"]`);if(!fill)return;
@@ -260,14 +302,16 @@ function toast(msg,kind){
   els.toast.textContent=msg;els.toast.className='toast show '+(kind||'');
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>els.toast.classList.remove('show'),4200);
 }
-function hideTutorial(){els.tut.classList.add('hidden');}
+function hideTutorial(){deactivateOverlay(els.tut);els.tut.classList.add('hidden');}
 function showDayEnd(html,onButton){
   els.day.innerHTML=`<div class="card">${html}</div>`;els.day.classList.remove('hidden');
   els.day.querySelectorAll('[data-act]').forEach(b=>
-    b.addEventListener('click',()=>{els.day.classList.add('hidden');onButton(b.dataset.act);}));
+    b.addEventListener('click',()=>{deactivateOverlay(els.day,false);els.day.classList.add('hidden');onButton(b.dataset.act);}));
+  activateOverlay(els.day);
 }
-function hideDayEnd(){els.day.classList.add('hidden');}
+function hideDayEnd(){deactivateOverlay(els.day);els.day.classList.add('hidden');}
 function showDialog(npc,text,choices,onChoice){
+  const refocus=els.dialog.contains(document.activeElement);
   els.dialog.innerHTML=`<div class="dialog-name">💬 ${esc(npc.name)}</div>
     <div class="dialog-role">${esc(npc.role)} · ${esc(npc.personality)}</div>
     <div class="dialog-text">${esc(text)}</div><div class="dialog-choices"></div>`;
@@ -279,9 +323,17 @@ function showDialog(npc,text,choices,onChoice){
   close.addEventListener('click',()=>{hideDialog();if(onChoice)onChoice(-1);});
   wrap.appendChild(close);
   els.dialog.classList.remove('hidden');
+  if(refocus){const first=wrap.querySelector('button');if(first)first.focus({preventScroll:true});}
 }
 function hideDialog(){if(els.dialog)els.dialog.classList.add('hidden');
   if(rootEl)rootEl.classList.remove('hud-dialog-open');}
-function setPaused(v){if(els.pause)els.pause.classList.toggle('hidden',!v);}
-window.WS_HUD={init,update,toast,hideTutorial,showDayEnd,hideDayEnd,showDialog,hideDialog,setPaused};
+function setPaused(v){
+  if(!els.pause)return;
+  if(els.syncMute)els.syncMute();
+  if(els.volumeRange&&window.WS_AUDIO&&window.WS_AUDIO.getVolume)els.volumeRange.value=Math.round(window.WS_AUDIO.getVolume()*100);
+  els.pause.classList.toggle('hidden',!v);
+  if(v)activateOverlay(els.pause);else deactivateOverlay(els.pause);
+}
+function syncMute(){if(els.syncMute)els.syncMute();}
+window.WS_HUD={init,update,toast,hideTutorial,showDayEnd,hideDayEnd,showDialog,hideDialog,setPaused,syncMute};
 })();

@@ -37,6 +37,8 @@ if(play){
       const W=window.__warung,log={version:W.version};
       const vis=sel=>{const e=document.querySelector(sel);return !!e&&getComputedStyle(e).display!=='none'&&e.getClientRects().length>0;};
       const hudState=()=>({bottom:vis('.bottombar'),ingredients:vis('.ing-row'),recipe:vis('.recipe'),orders:vis('.orders'),compact:vis('.compact-orders'),shop:vis('.shop'),dialog:vis('.dialog')});
+      log.tutorialFocus=document.activeElement&&document.activeElement.id;
+      log.tutorialInert=document.querySelector('.orders').inert===true;
       W.start();
       await new Promise(r=>setTimeout(r,400));
       log.hudKitchen=hudState();
@@ -106,10 +108,16 @@ if(play){
       dispatchEvent(new KeyboardEvent('keydown',{key:'p'}));
       await new Promise(r=>setTimeout(r,250));
       log.pauseOverlay=W.state.paused&&vis('#h-pause');
+      log.pauseFocus=document.activeElement&&document.activeElement.id;
+      dispatchEvent(new KeyboardEvent('keydown',{key:'m'}));
+      await new Promise(r=>setTimeout(r,150));
+      log.muteLabelSync=document.querySelector('#btn-mute').textContent.includes(window.WS_AUDIO.isMuted()?'mati':'nyala');
+      dispatchEvent(new KeyboardEvent('keydown',{key:'m'}));
       dispatchEvent(new KeyboardEvent('keydown',{key:'p'}));
       await new Promise(r=>setTimeout(r,250));
       log.pauseResumed=!W.state.paused&&!vis('#h-pause');
       log.touchControls=document.querySelectorAll('.touch-controls button').length;
+      log.touchPauseExit=!!document.querySelector('.pause-btn')&&!!document.querySelector('#btn-exit');
       log.relationCap=window.WS_NPCS.choose({id:'lastri',choices:[{delta:99,reply:'tes'}]},0).relation;
       log.voiceTypes=Object.keys(window.WS_AUDIO.voiceTypes||{}).length;
       log.npcCount=W.hood.npcSpots.length;
@@ -122,7 +130,7 @@ if(play){
         hudHome:log.hudHome.bottom&&log.hudHome.ingredients,
         cooking:log.wrongRejected&&log.extraServeRejected&&log.served&&log.coinsGained>0&&log.burnt&&log.wokAfterTrash===0,
         journey:log.modeOutside==='outside'&&log.nearShop&&log.buyPack&&log.stockGain===24&&log.carrying&&log.modeHome==='kitchen'&&log.cookAgainServed,
-        systems:log.invalidBuy&&log.autosaved&&log.loadSave&&log.pauseHolds&&log.pauseOverlay&&log.pauseResumed&&log.touchControls>=6&&log.relationCap<=12&&log.voiceTypes>=10&&log.npcCount===10
+        systems:log.invalidBuy&&log.autosaved&&log.loadSave&&log.pauseHolds&&log.pauseOverlay&&log.pauseResumed&&log.tutorialFocus==='btn-start'&&log.tutorialInert&&log.pauseFocus==='btn-mute'&&log.muteLabelSync&&log.touchControls>=6&&log.touchPauseExit&&log.relationCap<=12&&log.voiceTypes>=10&&log.npcCount===10
       };
       log.pass=Object.values(log.assertions).every(Boolean);
       log.chefHome={x:Math.round(W.chefPos.x*10)/10,z:Math.round(W.chefPos.z*10)/10};

@@ -77,14 +77,17 @@ function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null
   S.servedCount=Math.round(num(d.servedCount,0,0,999999));S.bestCombo=Math.round(num(d.bestCombo,0,0,9999));
   Object.entries(d.relations||{}).forEach(([k,v])=>{if(window.WS_NPCS.memory[k]&&v){window.WS_NPCS.memory[k].talks=Math.round(num(v.talks,0,0,999999));window.WS_NPCS.memory[k].relation=num(v.relation,0,-999,999);}});
   return true;}catch(e){return false;}}
-let pathQueue=[],stepTimer=0,ownerServeT=0;
+let pathQueue=[],stepTimer=0,ownerServeT=0,journeyGen=0,wokHeld=false,wokPointerId=null;
+const keys={};
+function clearKeys(){Object.keys(keys).forEach(x=>keys[x]=false);}
+function clearWokHold(){wokHeld=false;wokPointerId=null;if(!keys[' '])S.stirring=false;}
 const HEAT_RATE=[2.1,4.3,7.6];
 const HEAT_01=[0.35,0.65,1.0];
 function targetForDay(d){return Math.min(260,70+(d-1)*25);}
 function activeOrder(){return S.orders.find(o=>o.uid===S.activeUid)||null;}
 function packPrice(){const rel=window.WS_NPCS.memory.lastri?window.WS_NPCS.memory.lastri.relation:0;return rel>=6?16:18;}
 function setPaused(v,announce){
-  S.paused=!!v;S.stirring=false;
+  S.paused=!!v;S.stirring=false;if(S.paused)clearWokHold();
   if(S.paused){window.WS_AUDIO.setSizzle(0);window.WS_AUDIO.cancelSpeech();}
   if(window.WS_HUD.setPaused)window.WS_HUD.setPaused(S.paused);
   if(announce)window.WS_HUD.toast(S.paused?'⏸ Pause — P/Esc lanjut':'▶ Lanjut');
@@ -195,6 +198,7 @@ function trash(){
   window.WS_HUD.toast(wasBurnt?'Wajan dibersihkan — masak ulang!':'Masakan dibuang','warn');
 }
 function startDay(day,keepCoins){
+  journeyGen++;clearKeys();clearWokHold();
   S.mode='kitchen';setPaused(false);S.dialogOpen=false;S.dialogSpot=null;S.nearShop=false;S.stirring=false;S.carrying=false;hood.bag.visible=false;pathQueue=[];chefPos.x=2.02;chefPos.z=1.38;chefPos.rotY=0.58;hood.doorTarget=0;window.WS_AUDIO.cancelSpeech();window.WS_HUD.hideDialog();window.WS_HUD.hideDayEnd();
   S.day=day;S.dayTimeLeft=150;S.target=targetForDay(day);
   S.earnedToday=0;S.orders=[];S.activeUid=null;S.spice=3;S.combo=0;
@@ -207,6 +211,7 @@ function startDay(day,keepCoins){
     :`🌅 Hari ${day} dimulai — target 🪙${S.target}`,'good');
 }
 function endDay(){
+  journeyGen++;clearKeys();clearWokHold();
   S.playing=false;setPaused(false);S.stirring=false;S.dialogOpen=false;S.dialogSpot=null;S.nearShop=false;pathQueue=[];window.WS_HUD.hideDialog();window.WS_AUDIO.setSizzle(0);window.WS_AUDIO.cancelSpeech();window.WS_AUDIO.dayEnd();autosave();
   const success=S.earnedToday>=S.target;
   const nextUnlock=window.WS_DATA.RECIPES.filter(r=>r.unlockDay===S.day+1);
@@ -243,7 +248,7 @@ function endDay(){
 
 // ---- v5 journey: keluar rumah -> warung sembako -> pulang ----
 function queuePath(points,done){pathQueue=points.map(p=>({x:p[0],z:p[1]}));pathQueue.done=done;}
-function delayGame(ms,fn){let left=ms;const iv=setInterval(()=>{if(S.paused)return;left-=50;if(left<=0){clearInterval(iv);fn();}},50);}
+function delayGame(ms,fn){const gen=journeyGen;let left=ms;const iv=setInterval(()=>{if(gen!==journeyGen||!S.playing){clearInterval(iv);return;}if(S.paused)return;left-=50;if(left<=0){clearInterval(iv);if(gen===journeyGen&&S.playing&&S.mode==='walk')fn();}},50);}
 function goOut(){
   if(!S.playing||S.paused||S.mode!=='kitchen')return false;
   S.mode='walk';S.stirring=false;Object.keys(keys).forEach(x=>keys[x]=false);window.WS_HUD.hideDialog();window.WS_HUD.update(S);window.WS_AUDIO.unlock();
@@ -260,7 +265,7 @@ function goOut(){
 function goToShop(){
   if(!S.playing||S.paused||S.mode==='walk')return false;
   if(S.mode==='kitchen'){if(!goOut())return false;
-    const iv=setInterval(()=>{if(!S.playing){clearInterval(iv);return;}
+    const gen=journeyGen;const iv=setInterval(()=>{if(gen!==journeyGen||!S.playing){clearInterval(iv);return;}
       if(S.mode==='outside'&&!S.paused){clearInterval(iv);
       S.mode='walk';queuePath([[10.7,2.6],[12.45,2.6]],()=>{S.mode='outside';});}},200);
     return true;}
@@ -362,6 +367,7 @@ window.WS_HUD.init({
   onInteract:()=>interact(),
   onMoveKey:(key,down)=>{keys[key]=!!down;},
   onResume:()=>setPaused(false,true),
+  onPause:()=>{if(S.playing)setPaused(true,true);},
   onMute:()=>window.WS_AUDIO.toggleMute(),
   onVolume:v=>window.WS_AUDIO.setVolume(v),
 });
@@ -370,7 +376,6 @@ try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
 
 // ---- input: raycast bowls / spice / wok ----
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-let wokHeld=false;
 function pick(ev){
   pointer.x=(ev.clientX/innerWidth)*2-1;pointer.y=-(ev.clientY/innerHeight)*2+1;
   raycaster.setFromCamera(pointer,camera);
@@ -379,17 +384,20 @@ function pick(ev){
   return hits.length?hits[0].object:null;
 }
 renderer.domElement.addEventListener('pointerdown',ev=>{
+  if(ev.button!==0&&ev.pointerType==='mouse')return;
   if(!S.playing||S.paused||S.mode!=='kitchen')return;
   window.WS_AUDIO.unlock();
   const hit=pick(ev);if(!hit)return;
   if(hit.userData.ingredient)addIngredient(hit.userData.ingredient);
   else if(hit.userData.spice)armSpice();
-  else if(hit.userData.isWok){wokHeld=true;S.stirring=true;}
+  else if(hit.userData.isWok&&!wokHeld){wokHeld=true;wokPointerId=ev.pointerId;S.stirring=true;
+    try{renderer.domElement.setPointerCapture(ev.pointerId);}catch(e){}}
 });
-addEventListener('pointerup',()=>{if(wokHeld){wokHeld=false;if(!keys[' '])S.stirring=false;}});
+const releaseWok=ev=>{if(wokHeld&&ev.pointerId===wokPointerId)clearWokHold();};
+addEventListener('pointerup',releaseWok);
+addEventListener('pointercancel',releaseWok);
 let mouseX=0,mouseY=0;
 addEventListener('pointermove',ev=>{mouseX=ev.clientX/innerWidth-0.5;mouseY=ev.clientY/innerHeight-0.5;});
-const keys={};
 addEventListener('keydown',ev=>{
   const k=ev.key.toLowerCase();if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
   const target=ev.target;
@@ -398,7 +406,7 @@ addEventListener('keydown',ev=>{
   const overlay=document.querySelector('.overlay:not(.hidden)');
   if(overlay){Object.keys(keys).forEach(x=>keys[x]=false);S.stirring=false;
     if(S.paused&&(k==='p'||k==='escape')&&!ev.repeat){setPaused(false,true);return;}
-    if(k==='m'&&!ev.repeat)window.WS_HUD.toast(window.WS_AUDIO.toggleMute()?'🔇 Suara mati':'🔊 Suara nyala');
+    if(k==='m'&&!ev.repeat){window.WS_HUD.toast(window.WS_AUDIO.toggleMute()?'🔇 Suara mati':'🔊 Suara nyala');if(window.WS_HUD.syncMute)window.WS_HUD.syncMute();}
     return;}
   keys[k]=true;
   if(ev.repeat)return;
@@ -421,8 +429,8 @@ addEventListener('keydown',ev=>{
   else if(k==='m')window.WS_HUD.toast(window.WS_AUDIO.toggleMute()?'🔇 Suara mati':'🔊 Suara nyala');
 
 });
-addEventListener('blur',()=>{Object.keys(keys).forEach(x=>keys[x]=false);S.stirring=false;if(S.playing&&!S.paused)setPaused(true);});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.playing&&!S.paused)setPaused(true);});
+addEventListener('blur',()=>{clearKeys();clearWokHold();S.stirring=false;if(S.playing&&!S.paused)setPaused(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearKeys();clearWokHold();if(S.playing&&!S.paused)setPaused(true);}});
 addEventListener('keyup',ev=>{const k=ev.key.toLowerCase();keys[k]=false;
   if(k===' '&&!wokHeld)S.stirring=false;});
 addEventListener('resize',()=>{
@@ -560,7 +568,7 @@ function tick(){
       chefPos.rotY+=dr*Math.min(1,dt*7);
       S.moving=true;
     }
-  }else if(S.mode==='outside'&&!SHOT){
+  }else if(S.mode==='outside'&&!SHOT&&S.playing&&!S.paused&&!S.dialogOpen){
     let mx=0,mz=0;
     if(keys['a']||keys['arrowleft'])mx-=1;
     if(keys['d']||keys['arrowright'])mx+=1;
