@@ -4,11 +4,11 @@
 (function(){
 'use strict';
 const T=window.WS_TEX;
-const skin=new THREE.MeshPhysicalMaterial({color:0xc68863,roughness:0.55,clearcoat:0.14,clearcoatRoughness:0.6});
+const skin=new THREE.MeshPhysicalMaterial({color:0xc68863,roughness:0.52,clearcoat:0.18,clearcoatRoughness:0.55,sheen:0.5,sheenColor:new THREE.Color(0xe8a87c),sheenRoughness:0.6});
 const skinDark=new THREE.MeshPhysicalMaterial({color:0xb57955,roughness:0.6,clearcoat:0.1});
-const hairMat=new THREE.MeshStandardMaterial({color:0x2c1c12,roughness:0.78});
+const hairMat=T.hair();
 const shirtMat=T.clothGreen();
-const apronMat=T.towel();
+const apronMat=T.apron();
 const pantsMat=T.mat('chefPants',()=>{const c=document.createElement('canvas');c.width=c.height=128;
   const x=c.getContext('2d');x.fillStyle='#3d3833';x.fillRect(0,0,128,128);
   for(let i=0;i<128;i+=3){x.fillStyle=i%6?'rgba(0,0,0,0.18)':'rgba(255,255,255,0.07)';x.fillRect(i,0,1.4,128);}
@@ -96,7 +96,8 @@ function build(scene){
   for(let v=0;v<ap.count;v++){const px=ap.getX(v),py=ap.getY(v);
     const wrap=Math.pow(Math.abs(px)/0.22,2)*0.085;
     const belly=Math.sin((py/0.86+0.5)*Math.PI)*0.035;
-    ap.setZ(v,wrap-belly);}
+    const folds=Math.sin(px*42+py*3)*0.008*(0.35+(0.43-py));
+    ap.setZ(v,wrap-belly+folds);}
   apronGeo.computeVertexNormals();
   const apron=mesh(apronGeo,apronMat,0,0.97,-0.205,body);
   apron.rotation.x=0.06;
@@ -250,7 +251,7 @@ function build(scene){
     }else if(action&&action.name==='knob'){
       targetR=lerpV(targetR,new THREE.Vector3(2.05,1.04,0.52),aPhase);
     }else if(action&&action.name==='serve'){
-      const plate=new THREE.Vector3(2.95,1.30,0.62);
+      const plate=new THREE.Vector3(3.05,1.30,0.48);
       targetR=lerpV(targetR,plate.clone().add(new THREE.Vector3(0.22,0.05,0.1)),aPhase);
       targetL=lerpV(targetL,plate.clone().add(new THREE.Vector3(-0.22,0.05,0.1)),aPhase);
     }else if(!S.wokItems.length&&!S.stirring){

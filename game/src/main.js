@@ -373,5 +373,5 @@ tick();
 
 window.__warung={state:S,addIngredient,serve,trash,setHeat,armSpice,spawnOrder,
   start:()=>{window.WS_HUD.hideTutorial();startDay(1,false);},
-  setStir:v=>{S.stirring=!!v;},setCam,getCam:()=>camMode,chef,scene,camera,renderer,version:'3.0.0'};
+  setStir:v=>{S.stirring=!!v;},setCam,getCam:()=>camMode,chef,scene,camera,renderer,version:'4.0.0'};
 })();

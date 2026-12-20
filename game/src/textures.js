@@ -222,6 +222,13 @@ window.WS_TEX={
   sootPlaster:(rx,ry)=>mat('sootPlaster',()=>sootPlasterCanvas(213),{rx,ry,nStr:1.5,rough:0.97}),
   tileCracked:(rx,ry)=>mat('tileCracked',()=>crackedTileCanvas(215),{rx,ry,nStr:2.4,rough:0.5}),
   towel:()=>mat('towel',()=>towelCanvas(217),{nStr:1.6,rough:0.98,side:THREE.DoubleSide}),
+  apron:()=>mat('apron',()=>clothCanvas(223,'#e8dcc0','#a83c2a'),{rx:2,ry:2,nStr:1.7,rough:0.96,side:THREE.DoubleSide}),
+  hair:()=>mat('hair',()=>{const c=canvas(256,256),x=c.getContext('2d'),r=rng(227);
+    x.fillStyle='#2c1c12';x.fillRect(0,0,256,256);
+    for(let i=0;i<900;i++){x.strokeStyle=['rgba(90,58,36,0.55)','rgba(20,12,8,0.6)','rgba(130,92,58,0.4)'][r()*3|0];
+      x.lineWidth=0.8+r()*1.3;const px=r()*256;x.beginPath();x.moveTo(px,0);
+      x.quadraticCurveTo(px+(r()-0.5)*22,128,px+(r()-0.5)*30,256);x.stroke();}return c;},
+    {rx:3,ry:2,nStr:2.2,rough:0.72}),
   poster:()=>mat('poster',posterCanvas,{nStr:0.7,rough:0.95}),
   oil:()=>mat('oil',()=>oilCanvas(219),{rx:2,ry:2,nStr:1.4,rough:0.08,metal:0.05,transparent:true,opacity:0.9,physical:true,clearcoat:1})
   ,wokIron:()=>mat('wokIron',()=>wokIronCanvas(221),{rx:3,ry:1,nStr:1.9,rough:0.46,metal:0.78,side:THREE.DoubleSide}),

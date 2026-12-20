@@ -109,7 +109,7 @@ function buildOutside(scene){
   }
   for(let i=0;i<46;i++){const x=-34+r()*68,z=-9-r()*26;if(Math.abs(x+3)<3&&z>-24)continue;tree(x,z,0.8+r()*1.1);}
   tree(-7.6,-7.5,1.1);tree(4.8,-7.5,1.05);tree(1.5,-9,0.9);
-  house(-4.6,-11.5,1.25,0.15);house(-0.6,-13.5,1.1,-0.1);house(-8.6,-14,1.15,0.3);
+  house(-6.4,-15,1.0,0.15);house(0.6,-17,0.95,-0.1);house(-9.5,-16,1.05,0.3);
   [[-16,-34,15,7.5],[-2,-38,18,9],[12,-34,14,7]].forEach(h=>{const hill=new THREE.Mesh(new THREE.ConeGeometry(h[2]*0.72,h[3],7,2),mMat);hill.position.set(h[0],h[3]/2-0.8,h[1]);scene.add(hill);const cap=new THREE.Mesh(new THREE.ConeGeometry(h[2]*0.72*0.3,h[3]*0.3,7),capMat);cap.position.set(h[0],h[3]-0.8-h[3]*0.15,h[1]);scene.add(cap);});
   // fence posts along path + warm lamp glows in village
   const glowTex=T.tex(T.softCircle());glowTex.wrapS=glowTex.wrapT=THREE.ClampToEdgeWrapping;
@@ -167,7 +167,7 @@ function steamSystem(scene,count,origin,spread,riseH,tint){
         origin.y+life*riseH,origin.z+p.oz+Math.cos(t*1.1+p.sway)*0.05*life);
       const s=p.size*(0.5+life*1.9);p.sp.scale.set(s,s*(0.82+p.layer*0.14),1);
       p.sp.material.rotation=Math.sin(t*0.4+p.sway)*0.6+life*1.4;
-      p.sp.material.opacity=level*Math.sin(life*Math.PI)*(0.15+p.layer*0.06);
+      p.sp.material.opacity=level*Math.sin(life*Math.PI)*(0.19+p.layer*0.07);
     });}};
 }
 
@@ -217,14 +217,14 @@ function build(scene){
   // curtain rod + wavy curtains
   const rod=cyl(0.03,0.03,4.1,T.brass(),-2.7,3.98,WZ+0.32);rod.rotation.z=Math.PI/2;
   function curtain(x){
-    const geo=new THREE.PlaneGeometry(0.85,2.5,18,10);
+    const geo=new THREE.PlaneGeometry(0.68,2.5,18,10);
     const pos=geo.attributes.position;
     for(let v=0;v<pos.count;v++){const px=pos.getX(v),py=pos.getY(v);
       pos.setZ(v,Math.sin(px*16)*0.075*(1.15-(py+1.25)/2.5*0.4));}
     geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,T.curtain());m.position.set(x,2.68,WZ+0.32);
     m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
-  refs.curtainL=curtain(-4.28);refs.curtainR=curtain(-1.12);
+  refs.curtainL=curtain(-4.42);refs.curtainR=curtain(-0.98);
   // herb pots on sill
   [-3.9,-3.35,-1.55].forEach((x,i)=>{
     cyl(0.11,0.085,0.17,T.ceramic(90+i,'#a85f43','#e8d5ae'),x,1.64,WZ+0.22);
@@ -239,7 +239,7 @@ function build(scene){
   poster.position.set(-5.55,2.85,WZ+0.14);poster.rotation.z=-0.02;poster.receiveShadow=true;scene.add(poster);
   box(0.78,0.05,0.04,T.woodDark(1,1),-5.55,3.36,WZ+0.14,scene,false);
   // god-ray shaft from window + floating dust motes
-  const rayMat=new THREE.MeshBasicMaterial({color:0xffc98a,transparent:true,opacity:0.10,depthWrite:false,
+  const rayMat=new THREE.MeshBasicMaterial({color:0xffc98a,transparent:true,opacity:0.06,depthWrite:false,
     blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(1.15,2.3,7.5,20,1,true),rayMat);
   shaft.position.set(-1.15,2.15,0.4);shaft.rotation.set(1.12,0,0.62);scene.add(shaft);
@@ -271,7 +271,9 @@ function build(scene){
   [-2.4,0,2.4].forEach(x=>{
     cyl(0.34,0.34,0.09,T.woodLight(1,1),x,0.68,2.35);
     cyl(0.05,0.07,0.64,T.woodDark(1,1),x,0.32,2.35);
-    cyl(0.26,0.3,0.05,T.woodDark(1,1),x,0.03,2.35);});
+    cyl(0.26,0.3,0.05,T.woodDark(1,1),x,0.03,2.35);
+    const fr=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.022,8,24),T.woodDark(1,1));
+    fr.rotation.x=Math.PI/2;fr.position.set(x,0.24,2.35);fr.castShadow=true;scene.add(fr);});
 
   // ---- stove + wok ----
   const stove=box(1.9,0.16,1.15,T.steel(),2.05,1.17,-0.12);
@@ -345,7 +347,7 @@ function build(scene){
 
   refs.steamWok=steamSystem(scene,44,new THREE.Vector3(1.72,1.68,0.02),0.55,1.55);
   refs.steamPot=steamSystem(scene,20,new THREE.Vector3(2.62,1.80,-0.42),0.4,1.15);
-  refs.steamServed=steamSystem(scene,16,new THREE.Vector3(2.95,1.32,0.62),0.42,0.85);
+  refs.steamServed=steamSystem(scene,16,new THREE.Vector3(3.05,1.32,0.48),0.42,0.85);
   // dark smoke for burnt wok (recoloured steam sprites)
   refs.smoke=steamSystem(scene,26,new THREE.Vector3(1.72,1.72,0.02),0.5,2.1,0x55483c);
   refs.smokeLevel=0;
@@ -359,13 +361,16 @@ function build(scene){
   const chiliMat=new THREE.MeshStandardMaterial({color:0xa83424,roughness:0.45});
   for(let i=0;i<16;i++){const ch=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.02,8),chiliMat);
     ch.position.set(-3.3+r()*0.4,1.155,0.28+r()*0.3);ch.castShadow=true;scene.add(ch);}
-  // towel on rail beside stove (wavy cloth) + utensil crock
-  const rail=cyl(0.022,0.022,1.15,T.brass(),3.15,1.78,0.78,scene,10);rail.rotation.z=Math.PI/2;
-  const towelGeo=new THREE.PlaneGeometry(0.52,0.78,14,12),tPos=towelGeo.attributes.position;
+  // towel folded over a rail on the cabinet FRONT, left end, entirely below the
+  // counter top (y<0.95): it can never cover the wok, food, served plate or hands.
+  // (v3 hung it at x2.92 z0.80 in front of the served plate — Gun's bug report.)
+  const rail=cyl(0.02,0.02,0.72,T.brass(),-3.28,0.94,1.13,scene,10);rail.rotation.z=Math.PI/2;
+  [-3.6,-2.96].forEach(x=>{const br=cyl(0.016,0.016,0.14,T.brass(),x,0.94,1.06,scene,8);br.rotation.x=Math.PI/2;});
+  const towelGeo=new THREE.PlaneGeometry(0.44,0.52,14,12),tPos=towelGeo.attributes.position;
   for(let v=0;v<tPos.count;v++){const px=tPos.getX(v),py=tPos.getY(v);
-    tPos.setZ(v,Math.sin(px*18)*0.035*(0.4+(0.39-py)));}
+    tPos.setZ(v,Math.sin(px*20)*0.028*(0.35+(0.26-py)));}
   towelGeo.computeVertexNormals();
-  const towel=new THREE.Mesh(towelGeo,T.towel());towel.position.set(2.92,1.40,0.80);
+  const towel=new THREE.Mesh(towelGeo,T.towel());towel.position.set(-3.28,0.66,1.14);
   towel.castShadow=true;towel.receiveShadow=true;scene.add(towel);refs.towel=towel;
   const crock=cyl(0.17,0.14,0.34,T.ceramic(141,'#37503f','#e8d5ae'),0.95,1.26,-0.72,scene,20);
   for(let i=0;i<5;i++){const ux=0.88+(i%3)*0.09,uz=-0.78+Math.floor(i/3)*0.12;
@@ -425,8 +430,11 @@ function build(scene){
   // wall fan (rotating)
   const fan=new THREE.Group();fan.position.set(6.55,3.35,-1.6);fan.rotation.y=-Math.PI/2.6;scene.add(fan);
   const fanRing=new THREE.Mesh(new THREE.TorusGeometry(0.46,0.035,10,32),T.steel());fan.add(fanRing);
+  [0.36,0.26,0.16].forEach(rr=>{const gr=new THREE.Mesh(new THREE.TorusGeometry(rr,0.008,6,36),T.steel());
+    gr.position.z=0.045;fan.add(gr);});
+  for(let i=0;i<8;i++){const spoke=box(0.012,0.9,0.012,T.steel(),0,0,0.045,fan,false,false);spoke.rotation.z=i*Math.PI/8;}
   const blades=new THREE.Group();fan.add(blades);
-  for(let i=0;i<3;i++){const bl=new THREE.Mesh(new THREE.CircleGeometry(0.30,12,0,1.5),T.clothGreen());
+  for(let i=0;i<3;i++){const bl=new THREE.Mesh(new THREE.CircleGeometry(0.30,12,0,1.5),T.iron());
     bl.position.set(Math.cos(i*2.09)*0.2,Math.sin(i*2.09)*0.2,0);bl.rotation.z=i*2.09+0.6;bl.castShadow=true;blades.add(bl);}
   cyl(0.09,0.09,0.16,T.steel(),0,0,0,fan,14).rotation.x=Math.PI/2;
   refs.fanBlades=blades;
@@ -435,12 +443,12 @@ function build(scene){
   cyl(0.31,0.28,0.10,T.steel(),-3.35,1.55,-0.62,scene,24);
   const kettle=cyl(0.17,0.21,0.34,T.steel(),3.35,1.26,-0.72,scene,20);
   const spout=cyl(0.035,0.055,0.3,T.steel(),3.16,1.38,-0.72,scene,10);spout.rotation.z=0.8;
-  for(let i=0;i<5;i++)cyl(0.30,0.20,0.045,T.ceramic(110+i,'#ece4d2','#37503f'),3.42,1.12+i*0.05,0.55,scene,26);
+  for(let i=0;i<5;i++)cyl(0.30,0.20,0.045,T.ceramic(110+i,'#ece4d2','#37503f'),3.58,1.12+i*0.05,-0.08,scene,26);
   // served plate (hidden until serve / shot 4)
-  const served=new THREE.Group();served.position.set(2.95,1.09,0.62);served.visible=false;scene.add(served);
+  const served=new THREE.Group();served.position.set(3.05,1.09,0.48);served.visible=false;scene.add(served);
   const plate=cyl(0.40,0.24,0.06,T.ceramic(120,'#f0e8d8','#b23a2c'),0,0.03,0,served,30);
   const mound=new THREE.Mesh(new THREE.SphereGeometry(0.30,24,16),T.wokFood(83));
-  mound.scale.y=0.40;mound.position.y=0.08;mound.castShadow=true;served.add(mound);
+  mound.scale.set(1.12,0.34,1.12);mound.position.y=0.08;mound.castShadow=true;served.add(mound);
   for(let i=0;i<26;i++){const a=r()*6.28,rad=r()*0.24;
     const bit=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.035,0.05),
       new THREE.MeshStandardMaterial({color:[0xb23a2c,0x5d8148,0xf2c14e,0xb07a4a][i%4],roughness:0.7}));
@@ -466,7 +474,7 @@ function build(scene){
   refs.sparks=[];
   for(let i=0;i<14;i++){
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,transparent:true,opacity:0,depthWrite:false,color:0xffd98a}));
-    sp.position.set(2.95+(r()-0.5)*0.9,1.35+r()*0.7,0.62+(r()-0.5)*0.7);
+    sp.position.set(3.05+(r()-0.5)*0.9,1.35+r()*0.7,0.48+(r()-0.5)*0.7);
     sp.scale.set(0.16,0.16,1);scene.add(sp);refs.sparks.push(sp);}
   // floor plant + crate of vegetables (foreground life)
   cyl(0.34,0.26,0.55,T.ceramic(130,'#9a5a3e','#e8d5ae'),-5.6,0.28,-2.5,scene,20);
@@ -512,7 +520,7 @@ function build(scene){
       sp.geo.attributes.position.needsUpdate=true;}
     // dust drift + shaft breathing + birds + towel sway
     if(refs.dust){refs.dust.rotation.y=Math.sin(t*0.05)*0.02;refs.dust.position.y=Math.sin(t*0.35)*0.05;}
-    if(refs.shaft)refs.shaft.material.opacity=0.085+Math.sin(t*0.7)*0.02;
+    if(refs.shaft)refs.shaft.material.opacity=0.055+Math.sin(t*0.7)*0.014;
     if(refs.towel)refs.towel.rotation.x=Math.sin(t*1.4)*0.035;
     if(refs.birds)refs.birds.forEach((b,i)=>{b.position.x=-30+((t*(0.55+i*0.05)+i*4.5)%64);
       b.position.y=9.5+(i%3)*1.3+Math.sin(t*1.8+i*2)*0.35;
