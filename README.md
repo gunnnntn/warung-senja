@@ -1,0 +1,71 @@
+# Warung Senja — Game Masak 3D
+
+Dapur warung Indonesia saat matahari terbenam, dibangun dengan three.js dan
+standar grafik Lantern Skies v5: ACES tone mapping, bayangan PCF-soft 2048,
+matahari sore rendah menembus jendela, tekstur prosedural canvas di semua
+permukaan (kayu, plester, ubin, genteng, keramik) lengkap dengan normal map
+Sobel dan roughness map, desa + gunung berlapis di luar jendela, api biru
+kompor, uap wajan, lampu gantung hangat, dan HUD panel gelap transparan.
+Tanpa network, tanpa aset eksternal — suara pun prosedural (WebAudio).
+
+## Cara main
+
+1. **Baca pesanan** pelanggan di kiri (nama, resep, bar kesabaran).
+   Klik kartu untuk memilih pelanggan yang dilayani.
+2. **Masukkan bahan** sesuai checklist resep: klik mangkuk/botol di meja
+   atau tombol `1`–`8`. Bahan salah mengurangi skor.
+3. **Atur api** (`Q`/`W` atau tombol Rendah/Sedang/Tinggi) dan **tahan
+   `Spasi`** (atau tahan klik wajan) untuk mengaduk — kematangan naik lebih
+   cepat, bahan melompat, desis makin kencang.
+4. **Sajikan** (`Enter`) saat jarum kematangan di zona hijau. Zona
+   "sempurna" di tengah hijau memberi bonus; terlalu lama = gosong
+   (buang dengan `X`).
+5. Capai **target koin** sebelum hari berakhir. Pelanggan pergi kalau
+   kesabarannya habis — pelanggan buru-buru membayar tip lebih besar,
+   pesanan besar membayar dobel.
+6. Hari berikutnya resep baru terbuka (Nasi Goreng → Mie Goreng →
+   Sate Ayam → Sup Sayur → Rendang) dan kamu memilih **satu upgrade dapur**
+   antar-hari (kompor cepat / kursi nyaman / pelayanan ramah).
+   **Bumbu spesial** (`B`, 3×/hari) memberi bonus koin untuk sajian matang.
+   Combo sajian berurutan menaikkan skor.
+
+## Kontrol
+
+| Aksi | Mouse | Keyboard |
+|---|---|---|
+| Masukkan bahan | klik mangkuk | `1`–`8` |
+| Atur api | tombol api | `Q` / `W` |
+| Aduk | tahan klik wajan | tahan `Spasi` |
+| Sajikan | tombol Sajikan | `Enter` |
+| Buang masakan | tombol Buang | `X` |
+| Bumbu spesial | klik toples bumbu | `B` |
+| Pilih pesanan | klik kartu pesanan | — |
+
+## Menjalankan
+
+Buka `game/index.html` lewat server statis apa pun, mis.
+`python3 -m http.server -d game 8000` lalu kunjungi `http://localhost:8000`.
+Pose screenshot deterministik: `index.html?shot=1` … `?shot=5`.
+
+## Struktur
+
+- `game/index.html` — HUD DOM + CSS
+- `game/src/textures.js` — tekstur prosedural canvas + normal Sobel
+- `game/src/kitchen.js` — dapur, kompor/api/uap, jendela + desa/gunung senja
+- `game/src/ingredients.js` — mangkuk bahan, botol kecap, bumbu, potongan wajan
+- `game/src/orders.js` — resep, bahan, pelanggan
+- `game/src/audio.js` — suara prosedural WebAudio (desis, lonceng, koin…)
+- `game/src/hud.js` — HUD: pesanan, checklist, meter kematangan
+- `game/src/main.js` — renderer, game loop, input, pose `?shot=`
+- `game/vendor/three.min.js` — three.js (library)
+- `main.ts` — menyalin `game/` + `screenshots/` ke `/output`
+  (`MAKEFUN_OUTPUT_DIR` dihormati)
+
+## Screenshot
+
+![Dapur keseluruhan + pesanan](screenshots/shot-1.jpg)
+![Close-up wajan berapi dan uap](screenshots/shot-2.jpg)
+![Menyajikan piring jadi + combo](screenshots/shot-3.jpg)
+![Senja di jendela + lampu gantung](screenshots/shot-4.jpg)
+
+Lisensi: MIT.
