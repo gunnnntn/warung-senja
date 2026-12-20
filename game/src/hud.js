@@ -64,6 +64,8 @@ function init(callbacks){
   const pack=el('button','shop-btn pack','📦 Paket Semua Bahan +3 · 🪙18');
   pack.addEventListener('click',()=>cb.onBuyPack());shop.appendChild(pack);
   root.appendChild(shop);
+  const dialog=el('div','panel dialog hidden');dialog.id='h-dialog';root.appendChild(dialog);
+  els.dialog=dialog;
   // controls hint
   const hint=el('div','panel hint',
     `Klik mangkuk / <b>1–8</b> bahan &nbsp;·&nbsp; <b>Q/W</b> api &nbsp;·&nbsp; tahan <b>Spasi</b> aduk &nbsp;·&nbsp; <b>Enter</b> sajikan &nbsp;·&nbsp; <b>E</b> keluar / beli / pulang &nbsp;·&nbsp; <b>WASD</b> jalan di luar &nbsp;·&nbsp; <b>C</b> kamera TPP`);
@@ -90,7 +92,7 @@ function init(callbacks){
   tut.querySelector('#btn-start').addEventListener('click',()=>cb.onStart());
   // day-end overlay
   const day=el('div','overlay hidden');day.id='h-dayend';root.appendChild(day);
-  els={top,orders,recipe,bottom,ingRow,toast,tut,day,objective,prompt,shop,
+  els={top,orders,recipe,bottom,ingRow,toast,tut,day,objective,prompt,shop,dialog:document.getElementById('h-dialog'),
     dayNum:top.querySelector('#h-day'),time:top.querySelector('#h-time'),
     coins:top.querySelector('#h-coins'),target:top.querySelector('#h-target'),
     score:top.querySelector('#h-score'),combo:top.querySelector('#h-combo'),
@@ -189,5 +191,19 @@ function showDayEnd(html,onButton){
     b.addEventListener('click',()=>{els.day.classList.add('hidden');onButton(b.dataset.act);}));
 }
 function hideDayEnd(){els.day.classList.add('hidden');}
-window.WS_HUD={init,update,toast,hideTutorial,showDayEnd,hideDayEnd};
+function showDialog(npc,text,choices,onChoice){
+  els.dialog.innerHTML=`<div class="dialog-name">💬 ${npc.name}</div>
+    <div class="dialog-role">${npc.role} · ${npc.personality}</div>
+    <div class="dialog-text">${text}</div><div class="dialog-choices"></div>`;
+  const wrap=els.dialog.querySelector('.dialog-choices');
+  (choices||[]).forEach((c,i)=>{
+    const b=el('button','dialog-btn',c.label);
+    b.addEventListener('click',()=>onChoice(i));wrap.appendChild(b);});
+  const close=el('button','dialog-btn','Sampai jumpa! 👋');
+  close.addEventListener('click',()=>{hideDialog();if(onChoice)onChoice(-1);});
+  wrap.appendChild(close);
+  els.dialog.classList.remove('hidden');
+}
+function hideDialog(){if(els.dialog)els.dialog.classList.add('hidden');}
+window.WS_HUD={init,update,toast,hideTutorial,showDayEnd,hideDayEnd,showDialog,hideDialog};
 })();

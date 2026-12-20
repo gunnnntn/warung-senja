@@ -277,6 +277,6 @@ window.WS_TEX={
   paving:(rx,ry)=>mat('paving',()=>pavingCanvas(305),{rx,ry,nStr:2.2,rough:0.9}),
   banner:()=>{const c=bannerCanvas();return new THREE.MeshStandardMaterial({map:tex(c),roughness:0.85,side:THREE.DoubleSide});},
   batik:()=>mat('batik',()=>batikCanvas(307),{rx:2,ry:2,nStr:1.5,rough:0.97,side:THREE.DoubleSide}),
-  pastel:(seed,base,rx,ry)=>mat('pastel'+seed,()=>pastelCanvas(seed,base),{rx:rx||2,ry:ry||2,nStr:1.5,rough:0.96}),
+  pastel:(seed,base,rx,ry)=>mat('pastel'+base,()=>pastelCanvas(seed,base),{rx:rx||2,ry:ry||2,nStr:1.5,rough:0.96}), // cache per warna: loading cepat
 };
 })();

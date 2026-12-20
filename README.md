@@ -4,7 +4,7 @@ Dapur warung Indonesia saat matahari terbenam, dibangun dengan three.js dan
 standar grafik Lantern Skies v5: ACES tone mapping, bayangan PCF-soft 2048,
 matahari sore rendah menembus jendela, tekstur prosedural canvas di semua
 permukaan (kayu, plester, ubin, genteng, keramik) lengkap dengan normal map
-Sobel dan roughness map, desa + gunung berlapis di luar jendela, api biru
+Sobel dan roughness map, blok perkotaan senja di luar jendela, api biru
 kompor, uap wajan, lampu gantung hangat, dan HUD panel gelap transparan.
 Tanpa network, tanpa aset eksternal — suara pun prosedural (WebAudio).
 
@@ -80,15 +80,36 @@ Buka `game/index.html` lewat server statis apa pun, mis.
 `python3 -m http.server -d game 8000` lalu kunjungi `http://localhost:8000`.
 Pose screenshot deterministik: `index.html?shot=1` … `?shot=5`.
 
+## v6 — layout kota + 4 rumah NPC + 10 NPC berdialog (2026-12-21)
+
+Terrain/layout dulu: kavling-kavling jelas, jalan **berkelok** + trotoar +
+selokan + zebra cross, taman kecil, kavling kosong berumput untuk rumah
+berikutnya (data `LAYOUT` di neighborhood.js). Baru rumah di atas kavling:
+rumah kita (tangga **di dalam**, pintu balkon + pintu kamar lantai 2),
+warung sembako Bu Lastri, dan 4 rumah NPC beda-beda hasil riset perumahan
+Indonesia — tukang industrial atap seng, penjahit ruko-rumah 2 lantai dak
++ garasi rolling, ojek perumahan sederhana pelana + carport motor, guru
+kaya joglo limas mewah 2 lantai + carport mobil + taman luas. Tiap rumah:
+pekarangan depan, teras bervariasi, pagar+gerbang, massa berlekuk (sayap,
+lisplang, talang, pilaster, gorden, ventilasi, AC, toren). Tiang listrik
+jarang (jarak wajar), lampu jalan di tepi trotoar tidak menutup akses.
+Kendaraan detail: motor, mobil, sepeda, sebagian bergerak di jalan berkelok.
+**10 NPC** berkepribadian konsisten (Bu Lastri, Pak Darto, Rina, Bang Udin,
+Bu Guru Ratna, Pak Bambang RT, Sinta, Mbah Wiryo, Dimas kurir, Raka) dengan
+dialog lokal kontekstual bahasa gaul natural + pilihan respons + ingatan
+hubungan; tekan **E** dekat warga untuk ngobrol. Game statis offline tanpa
+kunci API — dialog AI eksternal hanya hook opsional `window.WS_NPC_AI`.
+
 ## Struktur
 
 - `game/index.html` — HUD DOM + CSS
 - `game/src/textures.js` — tekstur prosedural canvas + normal Sobel
-- `game/src/kitchen.js` — dapur, kompor/api/uap, jendela + desa/gunung senja
+- `game/src/kitchen.js` — dapur, kompor/api/uap, jendela + blok kota senja
 - `game/src/ingredients.js` — mangkuk bahan, botol kecap, bumbu, potongan wajan
 - `game/src/orders.js` — resep, bahan, pelanggan
 - `game/src/audio.js` — suara prosedural WebAudio (desis, lonceng, koin…)
-- `game/src/neighborhood.js` — rumah dua lantai, jalan gang, warung sembako
+- `game/src/neighborhood.js` — layout kavling kota, jalan berkelok, rumah kita, warung sembako, 4 rumah NPC
+- `game/src/npcs.js` — data 10 NPC + mesin dialog lokal kontekstual
 - `game/src/hud.js` — HUD: pesanan, checklist, meter kematangan
 - `game/src/main.js` — renderer, game loop, input, pose `?shot=`
 - `game/vendor/three.min.js` — three.js (library)

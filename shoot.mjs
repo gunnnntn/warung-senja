@@ -16,8 +16,8 @@ async function shotPage(url,fn){
   const errors=[];
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200));});
   page.on('pageerror',e=>errors.push(String(e).slice(0,200)));
-  await page.goto(url,{waitUntil:'commit',timeout:240000});
-  await page.waitForFunction('window.__warungReady===true',null,{timeout:240000});
+  await page.goto(url,{waitUntil:'commit',timeout:600000});
+  await page.waitForFunction('window.__warungReady===true',null,{timeout:600000});
   const extra=fn?await fn(page):undefined;
   return {page,errors,extra};
 }

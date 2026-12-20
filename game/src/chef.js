@@ -63,7 +63,8 @@ function build(scene,opts){
   root.position.set(opts.x!==undefined?opts.x:2.02,0,opts.z!==undefined?opts.z:1.38);
   root.rotation.y=opts.rotY!==undefined?opts.rotY:0.58;
   root.scale.setScalar(opts.scale||1.18); // v5: slightly bigger, reads more real
-  const myShirt=opts.batik?T.batik():shirtMat;
+  const myShirt=opts.batik?T.batik():(opts.shirt?T.pastel(opts.shirtSeed||601,opts.shirt,2,2):shirtMat);
+  const myPants=opts.pants?T.pastel(opts.pantsSeed||603,opts.pants,2,2):pantsMat;
   scene.add(root);
   const body=new THREE.Group();root.add(body); // breathing/lean
 
@@ -71,11 +72,11 @@ function build(scene,opts){
   const hipsArr=[];
   [-1,1].forEach(side=>{
     const hip=new THREE.Group();hipsArr.push(hip);hip.position.set(side*0.11,0.94,0);body.add(hip);
-    const thigh=tapered(0.105,0.078,0.46,pantsMat,hip);
+    const thigh=tapered(0.105,0.078,0.46,myPants,hip);
     hip.rotation.z=side*0.055;hip.rotation.x=side>0?0.05:-0.03;
-    const knee=mesh(new THREE.SphereGeometry(0.076,16,12),pantsMat,0,-0.46,0,hip);
+    const knee=mesh(new THREE.SphereGeometry(0.076,16,12),myPants,0,-0.46,0,hip);
     const shinG=new THREE.Group();shinG.position.set(0,-0.46,0);hip.add(shinG);
-    tapered(0.072,0.052,0.42,pantsMat,shinG);
+    tapered(0.072,0.052,0.42,myPants,shinG);
     shinG.rotation.x=side>0?-0.04:0.02;
     const ankleY=-0.88;
     const shoe=mesh(new THREE.SphereGeometry(0.085,20,14),shoeMat,side*0.015,ankleY+0.015,-0.055,hip);
@@ -84,7 +85,7 @@ function build(scene,opts){
     sole.scale.set(0.8,0.3,1.58);
   });
   // hips
-  const hips=mesh(new THREE.SphereGeometry(0.21,24,18),pantsMat,0,0.96,0,body);
+  const hips=mesh(new THREE.SphereGeometry(0.21,24,18),myPants,0,0.96,0,body);
   hips.scale.set(1.02,0.78,0.8);
 
   // ---- torso: lathe profile waist->chest->shoulders, shirt cloth ----

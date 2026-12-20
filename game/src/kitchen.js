@@ -1,4 +1,4 @@
-// Warung Senja — kitchen interior + village sunset outside the window
+// Warung Senja — kitchen interior + perkotaan senja di luar jendela (v6)
 (function(){
 'use strict';
 const T=window.WS_TEX;
@@ -9,6 +9,7 @@ function cyl(rt,rb,h,mat,x,y,z,parent,seg=20){
   const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);
   m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||sceneRef).add(m);return m;}
 let sceneRef=null;
+const std=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?0.85:r,metalness:m||0});
 
 function buildSky(scene){
   const geo=new THREE.SphereGeometry(110,32,18);
@@ -46,77 +47,105 @@ function buildSky(scene){
 }
 
 function buildOutside(scene){
+  // v6: perkotaan datar di luar jendela dapur — blok rumah/ruko rapi menghadap
+  // jalan utara, atap genteng/limas/dak, menara jauh. TIDAK ada gunung,
+  // tidak ada rumah di tengah jalan/di lereng.
   const r=T.rng(2026);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(170,95),T.ground(26,14));
-  ground.rotation.x=-Math.PI/2;ground.position.set(0,-0.03,-48);ground.receiveShadow=true;scene.add(ground);
-  // dirt path from window toward village
-  const path=new THREE.Mesh(new THREE.PlaneGeometry(3.2,30),T.mat('path',()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
-    x.fillStyle='#8a6f4e';x.fillRect(0,0,256,256);const rr=T.rng(8);
-    for(let i=0;i<2400;i++){x.fillStyle=['#75593c','#9d7f5a','#66503a','#ab8f66'][rr()*4|0];x.globalAlpha=0.5+rr()*0.5;x.fillRect(rr()*256,rr()*256,2+rr()*5,2+rr()*4);}return c;},{rx:1,ry:9,nStr:1.8,rough:1}));
-  path.rotation.x=-Math.PI/2;path.rotation.z=0.16;path.position.set(-3.4,0.0,-17);path.receiveShadow=true;scene.add(path);
-  // layered mountains with pale caps
-  const mMat=T.mountain(3,2),mMat2=T.mountain(4,2);
-  const capMat=T.mat('cap',()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-    x.fillStyle='#e8e2d4';x.fillRect(0,0,128,128);const rr=T.rng(4);
-    for(let i=0;i<700;i++){x.fillStyle=['#d8d0bc','#f4eedd','#c9bda2'][rr()*3|0];x.fillRect(rr()*128,rr()*128,2+rr()*4,2+rr()*3);}return c;},{nStr:1.4,rough:0.9,flat:true});
-  const peaks=[[-34,-58,26,20],[-12,-64,32,25],[14,-60,28,21],[38,-56,24,17],[-52,-52,20,14],[58,-50,22,15],[2,-72,38,29]];
-  peaks.forEach((p,i)=>{
-    const cone=new THREE.Mesh(new THREE.ConeGeometry(p[2]*0.72,p[3],7,3),i%2?mMat:mMat2);
-    // jitter vertices for ridged silhouette
-    const pos=cone.geometry.attributes.position;
-    for(let v=0;v<pos.count;v++){const y=pos.getY(v);if(Math.abs(y)<p[3]*0.49){pos.setX(v,pos.getX(v)+(r()-0.5)*2.6);pos.setZ(v,pos.getZ(v)+(r()-0.5)*2.6);}}
-    cone.geometry.computeVertexNormals();
-    cone.position.set(p[0],p[3]/2-1.2,p[1]);cone.rotation.y=r()*3;scene.add(cone);
-    const cap=new THREE.Mesh(new THREE.ConeGeometry(p[2]*0.72*0.30,p[3]*0.30,7),capMat);
-    cap.position.set(p[0],p[3]-1.2-p[3]*0.15,p[1]);cap.rotation.y=cone.rotation.y;scene.add(cap);
-  });
-  // village houses: plaster walls, terracotta roofs, lit windows
-  const wallMats=[T.plaster(1,1),T.plasterWarm(1,1),
-    T.mat('wallB',()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
-      x.fillStyle='#c4a582';x.fillRect(0,0,256,256);const rr=T.rng(15);
-      for(let i=0;i<1800;i++){x.fillStyle=['#b08e68','#d4b892','#a07c58'][rr()*3|0];x.globalAlpha=0.4+rr()*0.5;x.fillRect(rr()*256,rr()*256,2+rr()*6,2+rr()*5);}return c;},{nStr:1.5,rough:0.96})];
-  const roofMat=T.roof(2,1);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(190,110),T.pastel(701,'#8d8a72',30,18));
+  ground.rotation.x=-Math.PI/2;ground.position.set(0,-0.05,-52);ground.receiveShadow=true;scene.add(ground);
+  // jalan utara melintang + trotoar + marka
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(120,4.6),T.asphalt(24,1));
+  road.rotation.x=-Math.PI/2;road.position.set(0,0.0,-13.5);road.receiveShadow=true;scene.add(road);
+  [-10.9,-16.1].forEach(z=>{
+    const walk=new THREE.Mesh(new THREE.PlaneGeometry(120,1.2),T.paving(28,1));
+    walk.rotation.x=-Math.PI/2;walk.position.set(0,0.015,z);walk.receiveShadow=true;scene.add(walk);});
+  for(let x=-56;x<58;x+=4)box(1.8,0.014,0.16,std(0xe4ddc8,0.85),x,0.02,-13.5,scene,false,false);
+  const wallCols=['#e8d9b4','#dfe6da','#e8c8c0','#d9e2e8','#f0e6d2','#e3dcc8'];
   const winLit=new THREE.MeshStandardMaterial({color:0x6a4a26,emissive:0xffa63e,emissiveIntensity:1.6,roughness:0.4});
   const winDark=new THREE.MeshStandardMaterial({color:0x2c3840,roughness:0.15,metalness:0.4});
-  const doorMat=T.woodDark(1,1);
-  function house(x,z,s,rot){
-    const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;g.scale.setScalar(s);scene.add(g);
-    const w=2.6+r()*1.4,h=1.7+r()*0.9,d=2.2+r()*0.8;
-    const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMats[r()*wallMats.length|0]);
-    body.position.y=h/2;g.add(body);
-    const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*0.78,1.15+r()*0.5,4),roofMat);
-    roof.position.y=h+roof.geometry.parameters.height/2-0.04;roof.rotation.y=Math.PI/4;
-    roof.scale.set(w/Math.max(w,d)*1.06,1,d/Math.max(w,d)*1.06);g.add(roof);
-    const door=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.95,0.06),doorMat);
-    door.position.set((r()-0.5)*w*0.5,0.48,d/2+0.03);g.add(door);
-    const nw=2+(r()*2|0);
-    for(let i=0;i<nw;i++){const win=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.5,0.05),r()<0.55?winLit:winDark);
-      win.position.set(-w/2+0.45+i*(w-0.9)/Math.max(1,nw-1),h*0.58,d/2+0.03);g.add(win);}
+  function cityHouse(x,z,w,h,d,faceSouth,roofKind,seed){
+    const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+    const wall=T.pastel(seed,wallCols[seed%wallCols.length],4,3);
+    box(w,h,d,wall,0,h/2,0,g);
+    box(w+0.15,0.4,d+0.15,T.pastel(seed+1,'#9a7a5c',4,1),0,0.2,0,g);
+    if(roofKind==='limas'){
+      const cone=new THREE.Mesh(new THREE.ConeGeometry(1,1.9,4,1),T.roof(5,4));
+      cone.scale.set(w*0.74,1,d*0.74);cone.rotation.y=Math.PI/4;
+      cone.position.y=h+0.95;cone.castShadow=true;g.add(cone);
+      box(w+0.7,0.14,d+0.7,T.woodDark(2,1),0,h+0.03,0,g);
+    }else if(roofKind==='dak'){
+      box(w+0.4,0.3,d+0.4,T.pastel(seed+2,'#d8c6a4',4,2),0,h+0.15,0,g);
+      const toren=cyl(0.5,0.5,0.85,std(0x2c4a6e,0.45,0.15),-w/4,h+0.72,0,g,18);
+    }else{
+      const slopeLen=Math.hypot(w/2,1.6)+0.4,ang=Math.atan2(1.6,w/2);
+      [-1,1].forEach(s=>{
+        const slab=box(slopeLen,0.12,d+0.8,T.roof(4,3),s*w/4,h+0.82,0,g);
+        slab.rotation.z=-s*ang;});
+      const ridge=cyl(0.13,0.13,d+0.8,T.roof(2,1),0,h+1.68,0,g,10);ridge.rotation.x=Math.PI/2;
+    }
+    const fz=faceSouth?d/2+0.04:-d/2-0.04;
+    box(0.85,1.95,0.08,T.woodDark(1,2),(r()-0.5)*w*0.4,0.98,fz,g);
+    const floors=h>4.6?2:1;
+    for(let fl=0;fl<floors;fl++)for(let i=0;i<3;i++){
+      box(0.72,0.95,0.06,r()<0.55?winLit:winDark,-w/2+0.95+i*(w-1.9)/2,1.75+fl*2.7,fz,g,false,false);}
+    // pekarangan depan + pagar rendah + pohon
+    const yardZ=faceSouth?d/2+1.15:-d/2-1.15;
+    const lawn=new THREE.Mesh(new THREE.PlaneGeometry(w,2.2),T.ground(3,1));
+    lawn.rotation.x=-Math.PI/2;lawn.position.set(0,0.02,yardZ);lawn.receiveShadow=true;g.add(lawn);
+    box(w,0.5,0.14,T.pastel(seed+3,'#b08a6a',4,1),0,0.25,faceSouth?d/2+2.25:-d/2-2.25,g);
     return g;
   }
-  const spots=[[-13,-13],[-8.5,-16],[-16,-19],[-5,-21],[3,-15],[8,-18],[13,-14],[18,-20],[-20,-15],[22,-16],[-10,-25],[6,-26],[16,-27],[-24,-22],[27,-23],[0,-19]];
-  spots.forEach(s=>house(s[0]+(r()-0.5)*2,s[1]+(r()-0.5)*2,0.95+r()*0.55,(r()-0.5)*0.5));
-  // trees: trunk + jittered foliage blobs
+  // deret seberang jalan utara (menghadap selatan ke kita), kavling rapi
+  const rowA=[[-26,3.4,'pelana'],[-18.5,6.0,'dak'],[-11,3.4,'limas'],[-3.5,6.0,'pelana'],
+              [4,3.4,'dak'],[11.5,6.0,'limas'],[19,3.4,'pelana'],[26.5,6.0,'dak']];
+  rowA.forEach((h,i)=>cityHouse(h[0],-21.5,6.6,h[1],5.6,true,h[2],710+i*7));
+  // deret belakang lebih jauh + menara kota
+  const rowB=[[-22,6.0,'limas'],[-13,9.0,'dak'],[-4,6.0,'pelana'],[5,9.0,'dak'],[14,6.0,'limas'],[23,9.0,'pelana']];
+  rowB.forEach((h,i)=>cityHouse(h[0],-31,7.4,h[1],6.2,true,h[2],760+i*7));
+  [[-34,-44,17],[30,-46,21],[44,-30,13],[-46,-28,12]].forEach(t=>{
+    box(6,t[2],6,T.pastel(790,'#9aa4ac',3,9),t[0],t[2]/2,t[1]);
+    for(let fy=2.4;fy<t[2]-1;fy+=2.4)for(let fx=-1;fx<=1;fx++)
+      box(0.8,1.0,0.06,winLit,t[0]+fx*1.8,fy,t[1]+3.04,scene,false,false);});
+  // pohon peneduh trotoar + lampu jalan tepi (tidak menutup akses)
   const trunkMat=T.woodDark(1,2),leafMat=T.leaf();
   function tree(x,z,s){
     const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.15,1.5,7),trunkMat);trunk.position.y=0.75;g.add(trunk);
-    for(let i=0;i<3;i++){const blob=new THREE.Mesh(new THREE.IcosahedronGeometry(0.85-i*0.16,1),leafMat);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.16,1.9,9),trunkMat);
+    trunk.position.y=0.95;trunk.castShadow=true;g.add(trunk);
+    for(let i=0;i<5;i++){
+      const blob=new THREE.Mesh(new THREE.IcosahedronGeometry(0.85-i*0.09,2),leafMat);
       const pos=blob.geometry.attributes.position;
-      for(let v=0;v<pos.count;v++){pos.setXYZ(v,pos.getX(v)*(1+(r()-0.5)*0.35),pos.getY(v)*(1+(r()-0.5)*0.35),pos.getZ(v)*(1+(r()-0.5)*0.35));}
+      for(let v=0;v<pos.count;v++)pos.setXYZ(v,pos.getX(v)*(1+(r()-0.5)*0.4),
+        pos.getY(v)*0.82*(1+(r()-0.5)*0.35),pos.getZ(v)*(1+(r()-0.5)*0.4));
       blob.geometry.computeVertexNormals();
-      blob.position.set((r()-0.5)*0.5,1.7+i*0.55,(r()-0.5)*0.5);g.add(blob);}
+      blob.position.set((r()-0.5)*0.8,2.4+i*0.36,(r()-0.5)*0.8);
+      blob.castShadow=true;g.add(blob);}
   }
-  for(let i=0;i<46;i++){const x=-34+r()*68,z=-9-r()*26;if(Math.abs(x+3)<3&&z>-24)continue;tree(x,z,0.8+r()*1.1);}
-  tree(-7.6,-7.5,1.1);tree(4.8,-7.5,1.05);tree(1.5,-9,0.9);
-  house(-6.4,-15,1.0,0.15);house(0.6,-17,0.95,-0.1);house(-9.5,-16,1.05,0.3);
-  [[-16,-34,15,7.5],[-2,-38,18,9],[12,-34,14,7]].forEach(h=>{const hill=new THREE.Mesh(new THREE.ConeGeometry(h[2]*0.72,h[3],7,2),mMat);hill.position.set(h[0],h[3]/2-0.8,h[1]);scene.add(hill);const cap=new THREE.Mesh(new THREE.ConeGeometry(h[2]*0.72*0.3,h[3]*0.3,7),capMat);cap.position.set(h[0],h[3]-0.8-h[3]*0.15,h[1]);scene.add(cap);});
-  // fence posts along path + warm lamp glows in village
+  [-24,-15,-6,3,12,21,30].forEach(x=>tree(x,-10.55,1.0+r()*0.25));
+  tree(-7.6,-7.5,1.05);tree(4.8,-7.5,1.0);
+  [-19,0,19].forEach(x=>{
+    cyl(0.06,0.09,5.2,T.iron(),x,2.6,-10.7,scene,10);
+    const arm=cyl(0.04,0.04,1.35,T.iron(),x,5.15,-11.3,scene,8);arm.rotation.x=Math.PI/2-0.16;
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.11,14,10),
+      new THREE.MeshStandardMaterial({color:0xfff2d0,emissive:0xffd98a,emissiveIntensity:2.6,roughness:0.3}));
+    bulb.position.set(x,5.02,-11.9);scene.add(bulb);});
+  // kabel + tiang jarang di seberang (satu sisi, jarak wajar)
+  const poleX=[-28,2,32];
+  poleX.forEach(x=>{
+    cyl(0.09,0.12,7.6,std(0x6a625a,0.9),x,3.8,-16.6,scene,10);
+    box(1.5,0.09,0.09,T.woodDark(1,1),x,7.15,-16.6);});
+  const cableMat=std(0x1c1a18,0.9);
+  for(let i=0;i<poleX.length-1;i++)[-0.65,0,0.65].forEach(dx=>{
+    const a=new THREE.Vector3(poleX[i]+dx,7.15,-16.6),b=new THREE.Vector3(poleX[i+1]+dx,7.15,-16.6);
+    const mid=a.clone().lerp(b,0.5);mid.y-=0.9;
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(
+      new THREE.QuadraticBezierCurve3(a,mid,b),24,0.022,6),cableMat));});
   const glowTex=T.tex(T.softCircle());glowTex.wrapS=glowTex.wrapT=THREE.ClampToEdgeWrapping;
-  spots.slice(0,9).forEach(s=>{
-    const sm=new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:0.5,depthWrite:false,color:0xffb45e});
-    const sp=new THREE.Sprite(sm);sp.position.set(s[0]+1.2,1.3,s[1]+1.4);sp.scale.set(2.4,2.4,1);scene.add(sp);});
+  rowA.forEach(h=>{
+    const sm=new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:0.42,depthWrite:false,color:0xffb45e});
+    const sp=new THREE.Sprite(sm);sp.position.set(h[0],1.7,-17.6);sp.scale.set(2.6,2.6,1);scene.add(sp);});
 }
+
 
 // Gas flames live UNDER the wok: geometry height is hard-capped (maxH) so even at
 // full heat (shader scale tops out at 1.0) tips stay below the wok wall curve and
