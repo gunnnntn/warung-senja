@@ -1,15 +1,22 @@
 // Warung Senja — procedural canvas textures (graphics standard: no flat surfaces)
 (function(){
 'use strict';
+const FAST_QA=/[?&]fast=1(?:&|$)/.test(location.search);
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
-function tex(c,rx,ry,srgb=true){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.anisotropy=8;if(srgb&&THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;}
+function tex(c,rx,ry,srgb=true){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.anisotropy=FAST_QA?1:4;if(srgb&&THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return t;}
 // Sobel normal map from a canvas (wrap-aware), per standard
 function normalFrom(src,strength){
-  const w=src.width,h=src.height,sctx=src.getContext('2d');
-  const sd=sctx.getImageData(0,0,w,h).data,out=canvas(w,h),octx=out.getContext('2d');
+  // Half-resolution Sobel with precomputed luminance: same look, much faster load.
+  const sw=src.width,sh=src.height,w=Math.max(1,sw>>1),h=Math.max(1,sh>>1);
+  const sd=src.getContext('2d').getImageData(0,0,sw,sh).data;
+  const lumArr=new Float32Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=((y*2)*sw+(x*2))*4;
+    lumArr[y*w+x]=(sd[i]*0.299+sd[i+1]*0.587+sd[i+2]*0.114)/255;}
+  const lum=(x,y)=>lumArr[((y+h)%h)*w+((x+w)%w)];
+  const out=canvas(w,h),octx=out.getContext('2d');
   const img=octx.createImageData(w,h),od=img.data;
-  const lum=(x,y)=>{x=(x+w)%w;y=(y+h)%h;const i=(y*w+x)*4;return (sd[i]*0.299+sd[i+1]*0.587+sd[i+2]*0.114)/255;};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const dx=(lum(x+1,y-1)+2*lum(x+1,y)+lum(x+1,y+1)-lum(x-1,y-1)-2*lum(x-1,y)-lum(x-1,y+1))*strength;
     const dy=(lum(x-1,y+1)+2*lum(x,y+1)+lum(x+1,y+1)-lum(x-1,y-1)-2*lum(x,y-1)-lum(x+1,y-1))*strength;
@@ -211,24 +218,35 @@ function pastelCanvas(seed,base){const r=rng(seed),c=canvas(256,256),x=c.getCont
   for(let i=0;i<12;i++){x.globalAlpha=0.06+r()*0.09;x.fillStyle='#6e5a42';x.fillRect(r()*256,r()*70,2+r()*5,70+r()*160);}
   x.globalAlpha=1;return c;}
 
-const cache={};
+const cache={},materialCache=new Map(),labelCache=new Map();let sharedPastelNormal=null,bannerMaterial=null;
 function mat(key,makeCanvas,opts){
   opts=opts||{};
-  if(!cache[key]){const c=makeCanvas();cache[key]={c,n:normalFrom(c,opts.nStr||1.8)};}
+  const materialKey=key+'|'+JSON.stringify(opts);
+  if(materialCache.has(materialKey))return materialCache.get(materialKey);
+  if(!cache[key]){const c=makeCanvas();
+    let n=null;
+    if(!FAST_QA){
+      if(opts.sharedNormal){if(!sharedPastelNormal)sharedPastelNormal=normalFrom(pastelCanvas(999,'#808080'),1.5);n=sharedPastelNormal;}
+      else n=normalFrom(c,opts.nStr||1.8);}
+    cache[key]={c,n};}
   const e=cache[key],rx=opts.rx||1,ry=opts.ry||1;
   const params={
-    map:tex(e.c,rx,ry),normalMap:tex(e.n,rx,ry,false),
+    map:tex(e.c,rx,ry),
+    ...(FAST_QA?{}:{normalMap:tex(e.n,rx,ry,false),
     normalScale:new THREE.Vector2(opts.nScale||0.7,opts.nScale||0.7),
-    roughnessMap:tex(ROUGH,rx,ry,false),
+    roughnessMap:tex(ROUGH,rx,ry,false)}),
     roughness:opts.rough!==undefined?opts.rough:0.92,
     metalness:opts.metal||0,
     color:opts.color||0xffffff,
     emissive:opts.emissive||0x000000,emissiveIntensity:opts.emissiveI||0,
     transparent:!!opts.transparent,opacity:opts.opacity!==undefined?opts.opacity:1,
     side:opts.side||THREE.FrontSide,flatShading:!!opts.flat};
+  let material;
   if(opts.physical){params.clearcoat=opts.clearcoat||0.55;params.clearcoatRoughness=0.32;
-    return new THREE.MeshPhysicalMaterial(params);}
-  return new THREE.MeshStandardMaterial(params);
+    material=new THREE.MeshPhysicalMaterial(params);}
+  else material=new THREE.MeshStandardMaterial(params);
+  materialCache.set(materialKey,material);
+  return material;
 }
 window.WS_TEX={
   rng,tex,normalFrom,mat,softCircle,cloudCanvas,labelCanvas,
@@ -252,7 +270,9 @@ window.WS_TEX={
   rice:()=>mat('rice',()=>foodCanvas(59,'#e9e2d0',['#f6f0dd','#ddd2b8','#efe6cc','#d5c6a4'],900),{rx:2,ry:2,nStr:2.0,rough:0.9}),
   noodle:()=>mat('noodle',()=>foodCanvas(61,'#c9a24e',['#e0bc66','#b98f3e','#ecd084','#a87f34'],700),{rx:2,ry:2,nStr:2.0,rough:0.75}),
   wokFood:(seed)=>mat('wokfood'+seed,()=>foodCanvas(seed,'#8a5a30',['#a8743c','#6e4522','#c08a48','#7d5a2e','#96502e'],1100),{rx:2,ry:2,nStr:2.2,rough:0.36,physical:true,clearcoat:0.7}),
-  label:(text,bg,fg)=>{const c=labelCanvas(text,bg,fg);return new THREE.MeshStandardMaterial({map:tex(c),roughness:0.85});},
+  label:(text,bg,fg)=>{const k=text+'|'+bg+'|'+fg;
+    if(!labelCache.has(k))labelCache.set(k,new THREE.MeshStandardMaterial({map:tex(labelCanvas(text,bg,fg)),roughness:0.85}));
+    return labelCache.get(k);},
   // v2 food + kitchen detail materials
   chicken:()=>mat('chicken',()=>chickenCanvas(201),{rx:1,ry:1,nStr:2.0,rough:0.4,physical:true,clearcoat:0.5}),
   chiliSkin:()=>mat('chiliSkin',()=>glossyCanvas(203,'#9c2f20','#c85438','#6e1e14'),{nStr:1.2,rough:0.22,physical:true,clearcoat:0.8}),
@@ -275,8 +295,8 @@ window.WS_TEX={
   ,wokIron:()=>mat('wokIron',()=>wokIronCanvas(221),{rx:3,ry:1,nStr:1.9,rough:0.46,metal:0.78,side:THREE.DoubleSide}),
   asphalt:(rx,ry)=>mat('asphalt',()=>asphaltCanvas(303),{rx,ry,nStr:2.0,rough:0.97}),
   paving:(rx,ry)=>mat('paving',()=>pavingCanvas(305),{rx,ry,nStr:2.2,rough:0.9}),
-  banner:()=>{const c=bannerCanvas();return new THREE.MeshStandardMaterial({map:tex(c),roughness:0.85,side:THREE.DoubleSide});},
+  banner:()=>{if(!bannerMaterial)bannerMaterial=new THREE.MeshStandardMaterial({map:tex(bannerCanvas()),roughness:0.85,side:THREE.DoubleSide});return bannerMaterial;},
   batik:()=>mat('batik',()=>batikCanvas(307),{rx:2,ry:2,nStr:1.5,rough:0.97,side:THREE.DoubleSide}),
-  pastel:(seed,base,rx,ry)=>mat('pastel'+base,()=>pastelCanvas(seed,base),{rx:rx||2,ry:ry||2,nStr:1.5,rough:0.96}), // cache per warna: loading cepat
+  pastel:(seed,base,rx,ry)=>mat('pastel'+base,()=>pastelCanvas(seed,base),{rx:rx||2,ry:ry||2,nStr:1.5,rough:0.96,sharedNormal:true}), // warna beda, normal map bersama: loading cepat
 };
 })();

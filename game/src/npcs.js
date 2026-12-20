@@ -112,8 +112,8 @@ const memory={}; // id -> {talks, relation, lastLine}
 NPCS.forEach(n=>memory[n.id]={talks:0,relation:0,lastLine:-1});
 function pickLine(npc,ctx){
   const m=memory[npc.id];
-  if(ctx&&ctx.lowStock&&npc.lowStock)return npc.lowStock;
   if(ctx&&ctx.carrying&&npc.carrying)return npc.carrying;
+  if(ctx&&ctx.lowStock&&npc.lowStock)return npc.lowStock;
   let i=(m.talks+((ctx&&ctx.day)||1))%npc.greet.length;
   if(i===m.lastLine)i=(i+1)%npc.greet.length;
   m.lastLine=i;
@@ -129,7 +129,7 @@ function talk(npc,ctx){
 }
 function choose(npc,idx){
   const m=memory[npc.id],c=npc.choices[idx];
-  if(c)m.relation+=c.delta||0;
+  if(c)m.relation=Math.max(0,Math.min(12,m.relation+(c.delta||0)));
   return {text:c?c.reply:'',relation:m.relation};
 }
 window.WS_NPCS={list:NPCS,memory,talk,choose,

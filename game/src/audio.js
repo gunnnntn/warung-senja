@@ -1,12 +1,13 @@
 // Warung Senja — procedural WebAudio (no external assets)
 (function(){
 'use strict';
-let ctx=null,master=null,sizzleGain=null,sizzleFilter=null;
+let ctx=null,master=null,sizzleGain=null,sizzleFilter=null,muted=false,volume=0.5;
+const VOICE_TYPES={lastri:{pitch:1.05,rate:0.98},darto:{pitch:0.72,rate:0.88},rina:{pitch:1.18,rate:1.02},udin:{pitch:0.92,rate:1.05},ratna:{pitch:0.96,rate:0.92},bambang:{pitch:0.78,rate:0.94},sinta:{pitch:1.28,rate:1.08},wiryo:{pitch:0.62,rate:0.82},dimas:{pitch:1.0,rate:1.12},raka:{pitch:1.38,rate:1.1}};
 function ensure(){
   if(ctx){if(ctx.state==='suspended')ctx.resume();return true;}
   try{
     ctx=new (window.AudioContext||window.webkitAudioContext)();
-    master=ctx.createGain();master.gain.value=0.5;master.connect(ctx.destination);
+    master=ctx.createGain();master.gain.value=muted?0:volume;master.connect(ctx.destination);
     // looping sizzle: filtered noise, gain driven by heat/stir
     const len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
     let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+0.35*w)/1.35;d[i]=w*0.55+last*0.7;}
@@ -37,6 +38,14 @@ function noiseHit(dur,freq,vol,type){
 }
 window.WS_AUDIO={
   unlock:ensure,
+  voiceTypes:VOICE_TYPES,
+  setMuted(v){muted=!!v;if(master)master.gain.value=muted?0:volume;if(muted)this.cancelSpeech();return muted;},
+  toggleMute(){return this.setMuted(!muted);},
+  isMuted(){return muted;},
+  getVolume(){return volume;},
+  cancelSpeech(){try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}},
+  setVolume(v){volume=Math.max(0,Math.min(1,v));if(master&&!muted)master.gain.value=volume;return volume;},
+  speak(npc,text){if(muted||!window.speechSynthesis||!text)return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/[\u{1F300}-\u{1FAFF}]/gu,''));u.lang='id-ID';const t=VOICE_TYPES[npc&&npc.id]||{pitch:1,rate:1};u.pitch=t.pitch;u.rate=t.rate;u.volume=volume;const vs=speechSynthesis.getVoices();const idv=vs.find(v=>/^id/i.test(v.lang));if(idv)u.voice=idv;speechSynthesis.speak(u);return true;}catch(e){return false;}},
   setSizzle(level){ // 0..1
     if(!ctx||!sizzleGain)return;const t=ctx.currentTime;
     sizzleGain.gain.cancelScheduledValues(t);

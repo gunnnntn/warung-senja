@@ -71,14 +71,25 @@ kamera TPP di luar (jalan `WASD`), kamera masak di dapur, `C` tetap.
 | Buang masakan | tombol Buang | `X` |
 | Bumbu spesial | klik toples bumbu | `B` |
 | Pilih pesanan | klik kartu pesanan | — |
-| Keluar / beli paket / pulang | — | `E` |
+| Keluar / ngobrol / pulang | — | `E` |
+| Beli paket di warung | klik panel | `F` |
+| Kamera dapur | — | `C` |
+| Pause / suara | — | `P`/`Esc` · `M` |
 | Jalan di luar rumah | — | `WASD` / panah |
 
 ## Menjalankan
 
 Buka `game/index.html` lewat server statis apa pun, mis.
 `python3 -m http.server -d game 8000` lalu kunjungi `http://localhost:8000`.
-Pose screenshot deterministik: `index.html?shot=1` … `?shot=5`.
+Pose screenshot deterministik: `index.html?shot=1` … `?shot=7`
+(1 dapur, 2 luar rumah, 3 aerial, 4 jalan kampung, 5 lapangan,
+6 dialog/belanja Bu Lastri, 7 aerial lebar).
+
+QA otomatis butuh server di port 8951:
+`python3 -m http.server -d game 8951`, lalu
+`SHOT_FAST=1 node shoot.mjs --play --w 640 --h 400`.
+Screenshot QA ditulis ke `/tmp/previews/cooking-preview-N.png`
+(atau folder `--out`), bukan langsung menimpa `screenshots/`.
 
 ## v6 — layout kota + 4 rumah NPC + 10 NPC berdialog (2026-12-21)
 
@@ -100,6 +111,26 @@ dialog lokal kontekstual bahasa gaul natural + pilihan respons + ingatan
 hubungan; tekan **E** dekat warga untuk ngobrol. Game statis offline tanpa
 kunci API — dialog AI eksternal hanya hook opsional `window.WS_NPC_AI`.
 
+## v7 — HUD kontekstual + kampung hidup (2026-12-21)
+
+HUD mengikuti konteks: di dapur tampil penuh (bahan, meter kematangan,
+api, sajikan/buang, checklist resep); di luar rumah tombol masak hilang,
+tersisa status atas ringkas, ringkasan pesanan kecil, petunjuk interaksi,
+dan panel belanja/dialog hanya saat berinteraksi. Kampung diperluas jadi
+**14 rumah warga** di luar rumah kita + warung sembako: 4 rumah NPC lama
++ 10 rumah tambahan di ujung jalan dan baris belakang lewat gang, semua
+beda warna fasad/trim/atap/setback/teras/carport. Ada **lapangan kampung**
+(rumput, garis, gawang, bangku, pohon, anak bermain), kebun warga
+(bedeng sayur, pisang, mangga), pekarangan, pagar, jemuran, kendaraan,
+kavling kosong, dan jarak antar-rumah oleh kebun/halaman/gang — bukan
+deret kotak rapat. Audit penempatan terprogram memeriksa overlap kavling,
+rumah vs koridor jalan, dan overlap lapangan. Suara NPC memakai tipe suara
+beda per karakter (pitch/rate bahasa Indonesia, subtitle dialog tetap tampil),
+autosave lokal, pause `P`/`Esc` dengan panel pengaturan volume/mute,
+mute `M`, kontrol sentuh jalan + interaksi di luar rumah, area jalan sampai
+lapangan/kebun/baris belakang, hubungan NPC dibatasi dan Bu Lastri memberi
+harga paket akrab setelah cukup akrab, dan panel toko menampilkan stok saat ini.
+
 ## Struktur
 
 - `game/index.html` — HUD DOM + CSS
@@ -108,7 +139,7 @@ kunci API — dialog AI eksternal hanya hook opsional `window.WS_NPC_AI`.
 - `game/src/ingredients.js` — mangkuk bahan, botol kecap, bumbu, potongan wajan
 - `game/src/orders.js` — resep, bahan, pelanggan
 - `game/src/audio.js` — suara prosedural WebAudio (desis, lonceng, koin…)
-- `game/src/neighborhood.js` — layout kavling kota, jalan berkelok, rumah kita, warung sembako, 4 rumah NPC
+- `game/src/neighborhood.js` — layout kavling kota, jalan berkelok, rumah kita, warung sembako, 14 rumah warga, lapangan/kebun
 - `game/src/npcs.js` — data 10 NPC + mesin dialog lokal kontekstual
 - `game/src/hud.js` — HUD: pesanan, checklist, meter kematangan
 - `game/src/main.js` — renderer, game loop, input, pose `?shot=`
@@ -118,9 +149,11 @@ kunci API — dialog AI eksternal hanya hook opsional `window.WS_NPC_AI`.
 
 ## Screenshot
 
-![Dapur keseluruhan + pesanan](screenshots/shot-1.jpg)
-![Close-up wajan berapi dan uap](screenshots/shot-2.jpg)
-![Menyajikan piring jadi + combo](screenshots/shot-3.jpg)
-![Senja di jendela + lampu gantung](screenshots/shot-4.jpg)
+![Dapur HUD penuh](screenshots/shot-1.jpg)
+![Luar rumah HUD ringkas](screenshots/shot-2.jpg)
+![Aerial kampung](screenshots/shot-3.jpg)
+![Jalan kampung rumah NPC](screenshots/shot-4.jpg)
+![Lapangan kampung](screenshots/shot-5.jpg)
+![Dialog dan belanja Bu Lastri](screenshots/shot-6.jpg)
 
 Lisensi: MIT.

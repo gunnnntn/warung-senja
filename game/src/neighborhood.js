@@ -1,4 +1,5 @@
-// Warung Senja v6 — perkotaan/kampung kota Indonesia di tanah datar.
+// Warung Senja v7 — kampung kota Indonesia: 14 rumah warga + rumah kita + warung,
+// lapangan, kebun/pekarangan, gang, dan jarak antar-rumah yang hidup.
 // LAYOUT DULU (Gun): terrain + kavling jelas + jalan berkelok + trotoar +
 // selokan + taman kecil, BARU rumah dibangun di atas kavling masing-masing
 // menghadap jalan. Tidak ada rumah di tengah jalan / di gunung.
@@ -11,27 +12,42 @@
 'use strict';
 const T=window.WS_TEX;
 let sceneRef=null;
+const _geoCache=new Map(),_stdCache=new Map();
+function _boxGeo(w,h,d){const k=`b${w},${h},${d}`;if(!_geoCache.has(k))_geoCache.set(k,new THREE.BoxGeometry(w,h,d));return _geoCache.get(k);}
+function _cylGeo(rt,rb,h,seg){const k=`c${rt},${rb},${h},${seg}`;if(!_geoCache.has(k))_geoCache.set(k,new THREE.CylinderGeometry(rt,rb,h,seg));return _geoCache.get(k);}
 function box(w,h,d,mat,x,y,z,parent,cast=true,recv=true){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  const m=new THREE.Mesh(_boxGeo(w,h,d),mat);
   m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=recv;(parent||sceneRef).add(m);return m;}
 function cyl(rt,rb,h,mat,x,y,z,parent,seg=18){
-  const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);
+  const m=new THREE.Mesh(_cylGeo(rt,rb,h,seg),mat);
   m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||sceneRef).add(m);return m;}
-const std=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?0.85:r,metalness:m||0});
+const std=(c,r,m)=>{const k=`${c},${r},${m}`;if(!_stdCache.has(k))_stdCache.set(k,new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?0.85:r,metalness:m||0}));return _stdCache.get(k);};
 // ---- LAYOUT DATA (terrain/kavling dulu, rumah menyusul) ----
 const roadX=z=>10.7+1.15*Math.sin((z-2.6)*0.145);          // jalan berkelok
 const roadYaw=z=>Math.atan(1.15*0.145*Math.cos((z-2.6)*0.145));
 const LAYOUT=[
  {id:'kita',   type:'rumah-kita', side:'W',x:3.4,z:1.65,w:8.6,d:10.6,face:1},
- {id:'tukang', type:'npc-tukang', side:'W',x:3.6,z:-8.6,w:8.2,d:7.6,face:1},
+ {id:'tukang', type:'npc-tukang', side:'W',x:3.4,z:-8.6,w:8.2,d:7.6,face:1},
  {id:'penjahit',type:'npc-penjahit',side:'W',x:3.6,z:11.6,w:8.2,d:7.6,face:1},
  {id:'warung', type:'warung-sembako',side:'E',x:16.6,z:2.6,w:6.4,d:7.2,face:-1},
  {id:'ojek',   type:'npc-ojek',   side:'E',x:17.0,z:-5.6,w:7.6,d:7.4,face:-1},
- {id:'guru',   type:'npc-guru',   side:'E',x:17.0,z:11.2,w:7.6,d:7.8,face:-1},
- {id:'kosong-w1',type:'kavling-kosong',side:'W',x:3.6,z:-16.4,w:8.2,d:7.4,face:1},
- {id:'kosong-e1',type:'kavling-kosong',side:'E',x:17.0,z:-13.4,w:7.6,d:7.4,face:-1},
- {id:'kosong-w2',type:'kavling-kosong',side:'W',x:3.6,z:19.4,w:8.2,d:7.4,face:1},
- {id:'kosong-e2',type:'kavling-kosong',side:'E',x:17.0,z:18.8,w:7.6,d:7.4,face:-1},
+ {id:'guru',   type:'npc-guru',   side:'E',x:17.8,z:11.2,w:7.6,d:7.8,face:-1},
+ // v7: lapangan + kebun memberi napas antar-rumah (bukan deret kotak rapat)
+ {id:'lapangan',type:'lapangan',side:'W',x:0.5,z:-18.7,w:11.0,d:10.4,face:1},
+ {id:'kebun-timur',type:'kebun',side:'E',x:17.0,z:-13.8,w:7.6,d:7.2,face:-1},
+ {id:'kosong-w2',type:'kavling-kosong',side:'W',x:3.6,z:16.5,w:8.2,d:1.8,face:1},
+ {id:'kosong-e2',type:'kavling-kosong',side:'E',x:17.4,z:15.8,w:7.2,d:1.0,face:-1},
+ // 10 rumah warga tambahan: ujung jalan utama + baris belakang lewat gang
+ {id:'warga-w-utara',type:'resident',side:'W',x:3.2,z:-28.6,w:8.4,d:7.4,face:1,setback:0.55},
+ {id:'warga-w-selatan1',type:'resident',side:'W',x:3.9,z:21.2,w:7.8,d:7.2,face:1,setback:-0.25},
+ {id:'warga-w-selatan2',type:'resident',side:'W',x:3.1,z:29.8,w:8.6,d:7.6,face:1,setback:0.8},
+ {id:'warga-e-utara',type:'resident',side:'E',x:17.5,z:-22.6,w:7.4,d:7.4,face:-1,setback:0.35},
+ {id:'warga-e-selatan1',type:'resident',side:'E',x:17.8,z:20.2,w:7.8,d:7.4,face:-1,setback:-0.35},
+ {id:'warga-e-selatan2',type:'resident',side:'E',x:17.4,z:28.8,w:7.4,d:7.6,face:-1,setback:0.65},
+ {id:'warga-w-belakang1',type:'resident',side:'W',x:-8.0,z:-8.6,w:8.0,d:7.6,face:1,setback:0.2},
+ {id:'warga-w-belakang2',type:'resident',side:'W',x:-8.2,z:11.6,w:7.8,d:7.6,face:1,setback:-0.2},
+ {id:'warga-e-belakang1',type:'resident',side:'E',x:27.8,z:-5.6,w:8.0,d:7.4,face:-1,setback:0.45},
+ {id:'warga-e-belakang2',type:'resident',side:'E',x:28.0,z:11.2,w:7.8,d:7.8,face:-1,setback:-0.15},
 ];
 let shadowTex=null;
 function contactShadow(x,z,w,d,op){
@@ -173,11 +189,11 @@ function build(scene){
 
   // ---------- TERRAIN / LAYOUT KOTA (dibangun dulu, rumah menyusul) ----------
   // tanah datar perkotaan: base beton-rumput redup seluas blok
-  const base=new THREE.Mesh(new THREE.PlaneGeometry(95,80),T.pastel(601,'#8d8a72',26,22));
+  const base=new THREE.Mesh(new THREE.PlaneGeometry(95,80),T.pastel(601,'#77805f',26,22));
   base.rotation.x=-Math.PI/2;base.position.set(10,-0.04,1);base.receiveShadow=true;scene.add(base);
   // kavling: petak tanah jelas per zona (halaman paving/rumput + batas)
   LAYOUT.forEach(k=>{
-    const empty=k.type==='kavling-kosong';
+    const empty=k.type==='kavling-kosong'||k.type==='lapangan'||k.type==='kebun';
     const lot=new THREE.Mesh(new THREE.PlaneGeometry(k.w,k.d),
       empty?T.ground(4,4):T.paving(5,5));
     lot.rotation.x=-Math.PI/2;lot.position.set(k.x,0.005,k.z);
@@ -188,7 +204,7 @@ function build(scene){
       box(e[2],0.09,e[3],edge,k.x+e[0],0.045,k.z+e[1],scene,false));
     [[-k.w/2,0],[k.w/2,0]].forEach(e=>
       box(0.14,0.09,k.d,edge,k.x+e[0],0.045,k.z+e[1],scene,false));
-    if(empty){ // kavling kosong berumput: semak + pohon + papan dijual, siap rumah berikutnya
+    if(k.type==='kavling-kosong'){ // kavling kosong berumput: semak + pohon + papan dijual
       for(let i=0;i<7;i++)potPlant(k.x+(r()-0.5)*(k.w-1.6),k.z+(r()-0.5)*(k.d-1.6),0.8+r()*0.7);
       treeReal(k.x-k.face*1.8,k.z+1.4,1.05);
       const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.15,0.62),
@@ -199,28 +215,20 @@ function build(scene){
       cyl(0.035,0.035,1.05,T.woodDark(1,1),sx,0.52,k.z,scene,8);
     }
   });
-  // taman kecil di tikungan (bangku, pohon, lampu, rumput)
-  const park=new THREE.Mesh(new THREE.PlaneGeometry(5.4,4.6),T.ground(4,3));
-  park.rotation.x=-Math.PI/2;park.position.set(4.2,0.01,-13.2);park.receiveShadow=true;scene.add(park);
-  treeReal(3.2,-13.8,1.25);treeReal(5.6,-12.4,0.95);
-  [[3.4,-12.2],[5.2,-14.2]].forEach(p=>{
-    box(1.5,0.09,0.45,T.wood(2,1),p[0],0.48,p[1]);
-    [-0.6,0.6].forEach(dx=>box(0.09,0.45,0.42,T.iron(),p[0]+dx,0.23,p[1]));});
-  potPlant(2.2,-11.6,1);potPlant(6.3,-14.6,0.9);
   // jalan BERKELOK + trotoar + kerb + selokan kedua sisi
-  ribbon(0,4.0,0.02,T.asphalt(1,1),-21,23,0.30);
-  ribbon(-2.62,1.15,0.035,T.paving(1,1),-21,23,0.5);
-  ribbon(2.62,1.15,0.035,T.paving(1,1),-21,23,0.5);
-  ribbon(-2.06,0.14,0.05,T.pastel(605,'#d8c6a4',2,1),-21,23,0.5);
-  ribbon(2.06,0.14,0.05,T.pastel(605,'#d8c6a4',2,1),-21,23,0.5);
-  ribbon(-3.28,0.34,0.015,std(0x4c463c,0.95),-21,23,0.5);   // selokan barat
-  ribbon(3.28,0.34,0.015,std(0x4c463c,0.95),-21,23,0.5);    // selokan timur
-  for(let z=-19;z<22;z+=2.3){ // marka putus-putus mengikuti lengkung
+  ribbon(0,4.0,0.02,T.asphalt(1,1),-36,38,0.30);
+  ribbon(-2.62,1.15,0.035,T.paving(1,1),-36,38,0.5);
+  ribbon(2.62,1.15,0.035,T.paving(1,1),-36,38,0.5);
+  ribbon(-2.06,0.14,0.05,T.pastel(605,'#d8c6a4',2,1),-36,38,0.5);
+  ribbon(2.06,0.14,0.05,T.pastel(605,'#d8c6a4',2,1),-36,38,0.5);
+  ribbon(-3.28,0.34,0.015,std(0x4c463c,0.95),-36,38,0.5);   // selokan barat
+  ribbon(3.28,0.34,0.015,std(0x4c463c,0.95),-36,38,0.5);    // selokan timur
+  for(let z=-35;z<37;z+=2.3){ // marka putus-putus mengikuti lengkung
     const dash=box(0.14,0.014,1.15,std(0xe4ddc8,0.85),roadX(z),0.038,z,scene,false,false);
     dash.rotation.y=roadYaw(z);}
   for(let i=0;i<6;i++){ // zebra cross depan rumah kita -> warung
     box(0.55,0.014,2.5,std(0xe9e2ce,0.85),9.05+i*0.68,0.038,2.6,scene,false,false);}
-  for(let z=-15;z<19;z+=4.6){ // tutup selokan + genangan kecil
+  for(let z=-33;z<35;z+=4.6){ // tutup selokan + genangan kecil
     box(0.42,0.035,0.8,T.iron(),roadX(z)+3.28,0.04,z,scene,false);
     box(0.42,0.035,0.8,T.iron(),roadX(z+2.3)-3.28,0.04,z+2.3,scene,false);}
   const yard=new THREE.Mesh(new THREE.PlaneGeometry(1.9,10.4),T.paving(2,8));
@@ -360,7 +368,7 @@ function build(scene){
 
   // ---------- WARUNG SEMBAKO: one storey, wide, different shape ----------
   const warung=new THREE.Group();scene.add(warung);refs.warung=warung;
-  const wWall=T.pastel(521,'#e6e0c4',5,2),wTrim=T.pastel(523,'#2e6a4a',3,1);
+  const wWall=T.pastel(521,'#a9cfc2',5,2),wTrim=T.pastel(523,'#2e6a4a',3,1);
   // main mass x[13.8,19.4] z[-0.6,5.8] h3.3, front opening z[0.7,4.5]
   box(5.6,3.3,1.3,wWall,16.6,1.65,0.05,warung);          // south segment z[-0.6,0.7]
   box(5.6,3.3,1.3,wWall,16.6,1.65,5.15,warung);          // north segment z[4.5,5.8]
@@ -541,24 +549,25 @@ function build(scene){
   }
   function npcBase(k,wall,trim,h){
     const g=new THREE.Group();scene.add(g);
-    const bx=k.x-k.face*0.7; // badan rumah mundur dari jalan, pekarangan di depan
-    box(5.6,h,6.2,wall,bx,h/2,k.z,g);
+    const bx=k.x-k.face*(0.7+(k.setback||0)); // setback bervariasi, pekarangan di depan
+    const bodyW=k.bodyW||5.6,bodyD=k.bodyD||6.2;
+    box(bodyW,h,bodyD,wall,bx,h/2,k.z,g);
     // massa berlekuk: sayap tonjolan depan-samping (bukan kotak polos)
-    box(1.7,h*0.82,2.5,wall,bx+k.face*3.05,h*0.41,k.z-1.85,g);
-    box(1.85,0.3,2.65,trim,bx+k.face*3.05,h*0.82+0.12,k.z-1.85,g);
-    box(5.75,0.42,6.35,trim,bx,0.21,k.z,g);              // fondasi
-    box(0.2,0.24,6.35,trim,bx+k.face*2.85,h-0.12,k.z,g); // lis atas
+    box(0.55,h*0.82,2.5,wall,bx+k.face*(bodyW/2-0.28),h*0.41,k.z-1.85,g);
+    box(0.7,0.3,2.65,trim,bx+k.face*(bodyW/2-0.28),h*0.82+0.12,k.z-1.85,g);
+    box(bodyW+0.15,0.42,bodyD+0.15,trim,bx,0.21,k.z,g); // fondasi
+    box(0.2,0.24,bodyD+0.15,trim,bx+k.face*(bodyW/2+0.05),h-0.12,k.z,g); // lis atas
     [-3.02,3.02].forEach(dz=>                              // pilaster sudut
-      box(0.3,h,0.3,trim,bx+k.face*2.78,h/2,k.z+dz,g));
-    box(0.12,0.5,1.1,T.woodDark(1,1),bx+k.face*2.84,h-0.62,k.z+0.4,g); // ventilasi roster
-    for(let i=0;i<4;i++)box(0.05,0.07,1.0,trim,bx+k.face*2.92,h-0.78+i*0.13,k.z+0.4,g,false,false);
-    box(0.34,0.62,0.85,std(0xc9c4b8,0.55,0.3),bx+k.face*3.0,2.55,k.z+2.35,g); // AC outdoor
-    const acf=cyl(0.23,0.23,0.04,std(0x8d9296,0.5,0.5),bx+k.face*3.2,2.55,k.z+2.35,g,18);
+      box(0.3,h,0.3,trim,bx+k.face*(bodyW/2-0.02),h/2,k.z+dz*(bodyD/6.2),g));
+    box(0.12,0.5,1.1,T.woodDark(1,1),bx+k.face*(bodyW/2+0.04),h-0.62,k.z+0.4,g); // roster
+    for(let i=0;i<4;i++)box(0.05,0.07,1.0,trim,bx+k.face*(bodyW/2+0.12),h-0.78+i*0.13,k.z+0.4,g,false,false);
+    box(0.34,0.62,0.85,std(0xc9c4b8,0.55,0.3),bx+k.face*(bodyW/2+0.2),2.55,k.z+2.35,g); // AC
+    const acf=cyl(0.23,0.23,0.04,std(0x8d9296,0.5,0.5),bx+k.face*(bodyW/2+0.4),2.55,k.z+2.35,g,18);
     acf.rotation.z=Math.PI/2;
-    box(1.15,0.16,1.5,T.paving(1,1),bx+k.face*3.35,0.08,k.z+1.0,g); // tangga masuk kecil
-    box(0.75,0.16,1.3,T.paving(1,1),bx+k.face*3.15,0.24,k.z+1.0,g);
+    box(1.15,0.16,1.5,T.paving(1,1),bx+k.face*(bodyW/2+0.55),0.08,k.z+1.0,g); // tangga
+    box(0.75,0.16,1.3,T.paving(1,1),bx+k.face*(bodyW/2+0.35),0.24,k.z+1.0,g);
     contactShadow(bx,k.z,7.4,7.6,0.3);
-    return {g,bx,frontX:bx+k.face*2.8};
+    return {g,bx,frontX:bx+k.face*(bodyW/2)};
   }
   function npcDoorWin(k,frontX,zOff,lit){
     box(0.1,2.1,0.95,T.wood(1,2),frontX+k.face*0.03,1.05,k.z+zOff);
@@ -747,26 +756,173 @@ function build(scene){
     npcPerson(k,3.9,2.3,{hijab:true,shirt:'#e8dcc0',shirtSeed:671});
   }
 
+
+  // ---------- v7: 10 RUMAH WARGA TAMBAHAN (warna/atap/setback beda-beda) ----------
+  function bananaTree(x,z,s){
+    const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s||1);scene.add(g);
+    const trunk=cyl(0.09,0.15,2.3,std(0x7a9a58,0.9),0,1.15,0,g,10);trunk.rotation.z=0.08;
+    for(let i=0;i<7;i++){const a=i/7*Math.PI*2;
+      const leaf=new THREE.Mesh(new THREE.PlaneGeometry(0.42,1.65,1,5),T.leaf());
+      const lp=leaf.geometry.attributes.position;
+      for(let v=0;v<lp.count;v++){const yy=lp.getY(v);lp.setZ(v,-Math.pow(Math.max(0,yy+0.4),2)*0.22);}
+      leaf.geometry.computeVertexNormals();
+      leaf.position.set(Math.cos(a)*0.55,2.55,Math.sin(a)*0.55);
+      leaf.rotation.set(0.85,-a+Math.PI/2,0.25);leaf.castShadow=true;g.add(leaf);}
+    const bunch=new THREE.Mesh(new THREE.SphereGeometry(0.24,14,10),std(0xe8c84e,0.7));
+    bunch.scale.set(0.8,1.35,0.8);bunch.position.set(0.28,1.95,0.12);bunch.castShadow=true;g.add(bunch);
+    contactShadow(x,z,2.2*(s||1),2.2*(s||1),0.28);return g;}
+  function mangoTree(x,z,s){
+    const g=treeReal(x,z,(s||1)*1.12);
+    const r=T.rng((x*53+z*29)|0);
+    for(let i=0;i<9;i++){const fruit=new THREE.Mesh(new THREE.SphereGeometry(0.11,12,10),std(i%3?0xe8a83e:0x9ab85e,0.65));
+      fruit.position.set((r()-0.5)*1.7,2.5+r()*1.5,(r()-0.5)*1.7);fruit.castShadow=true;g.add(fruit);}
+    return g;}
+  function vegetableRows(x,z,w,d,ry){
+    const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;scene.add(g);
+    const soil=new THREE.Mesh(new THREE.PlaneGeometry(w,d),T.pastel(701,'#6a5138',5,4));
+    soil.rotation.x=-Math.PI/2;soil.position.y=0.035;soil.receiveShadow=true;g.add(soil);
+    const rows=Math.max(3,Math.floor(d/0.85));
+    for(let i=0;i<rows;i++){const rz=-d/2+0.5+i*(d-1)/(rows-1);
+      box(w-0.5,0.14,0.42,T.pastel(703,'#7a5f42',5,1),0,0.08,rz,g,false);
+      const n=Math.floor(w/0.55);
+      for(let j=0;j<n;j++){const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(0.17,1),T.leaf());
+        leaf.scale.y=0.72;leaf.position.set(-w/2+0.45+j*(w-0.9)/Math.max(1,n-1),0.27,rz);
+        leaf.castShadow=true;g.add(leaf);}}
+    return g;}
+  function residentHouse(k,o){
+    k.bodyW=o.bodyW||5.4;k.bodyD=o.bodyD||6.0;
+    const wall=T.pastel(o.seed,o.wall,5,o.h>4.4?4:3),trim=T.pastel(o.seed+2,o.trim,3,1);
+    const {bx,frontX}=npcBase(k,wall,trim,o.h);
+    const roofMat=T.roof(5,4);if(o.roofColor){roofMat.color=new THREE.Color(o.roofColor).lerp(new THREE.Color(0xffffff),0.55);}
+    if(o.roof==='limas')limasRoof(bx,k.z,k.bodyW+1.3,k.bodyD+1.3,o.h,o.roofH||1.75,roofMat);
+    else if(o.roof==='dak'){box(k.bodyW+0.55,0.28,k.bodyD+0.55,T.pastel(o.seed+4,'#d8c6a4',4,2),bx,o.h+0.14,k.z);
+      box(k.bodyW+0.55,0.5,0.16,trim,bx,o.h+0.48,k.z+k.bodyD/2+0.2);
+      box(k.bodyW+0.55,0.5,0.16,trim,bx,o.h+0.48,k.z-k.bodyD/2-0.2);
+      cyl(0.46,0.46,0.8,std(0x2c4a6e,0.45,0.15),bx-k.face*1.7,o.h+0.68,k.z+1.9,scene,18);}
+    else if(o.roof==='seng'){const seng=box(k.bodyW+1.0,0.09,k.bodyD+0.8,std(o.roofColor||0x8d9a9c,0.42,0.75),bx,o.h+0.55,k.z);
+      seng.rotation.z=k.face*0.2;
+      for(let i=0;i<6;i++){const rib=box(k.bodyW+1.0,0.05,0.07,std(0x75838a,0.45,0.75),bx,o.h+0.62,k.z-k.bodyD/2+0.5+i*(k.bodyD-1)/5);
+        rib.rotation.z=k.face*0.2;}}
+    else roofPrism(bx,k.z,k.bodyW+1.15,k.bodyD+1.1,o.h,o.h+(o.roofH||1.55),roofMat);
+    npcDoorWin(k,frontX,o.doorOff,o.lit!==false);
+    nakoWindow(frontX+k.face*0.1,1.72,k.z-o.doorOff*1.55,k.face>0?Math.PI/2:-Math.PI/2,o.lit===true);
+    if(o.h>4.4){nakoWindow(frontX+k.face*0.1,4.55,k.z-1.55,k.face>0?Math.PI/2:-Math.PI/2,true,1.1,1.2);
+      nakoWindow(frontX+k.face*0.1,4.55,k.z+1.55,k.face>0?Math.PI/2:-Math.PI/2,false,1.1,1.2);
+      if(o.balcony){box(1.1,0.14,3.0,T.paving(1,3),frontX+k.face*0.55,3.25,k.z+o.doorOff);
+        for(let i=0;i<=8;i++)cyl(0.018,0.018,0.75,std(0x2e3436,0.5,0.7),frontX+k.face*1.05,3.7,k.z+o.doorOff-1.4+i*0.35,scene,8);}}
+    // teras bervariasi: kanopi, tiang, kursi/meja, lampu
+    const tz=k.z+o.doorOff;
+    box(1.65,0.13,3.1,T.paving(2,3),frontX+k.face*0.82,0.065,tz);
+    const canopyMat=T.roof(2,3);if(o.roofColor)canopyMat.color=new THREE.Color(o.roofColor).lerp(new THREE.Color(0xffffff),0.5);const canopy=box(1.85,0.09,3.35,canopyMat,frontX+k.face*0.9,2.72,tz);
+    canopy.rotation.z=-k.face*0.19;
+    [-1.45,1.45].forEach(dz=>cyl(0.05,0.06,2.5,T.woodDark(1,1),frontX+k.face*1.65,1.25,tz+dz,scene,10));
+    if(o.chairs!==false){box(1.15,0.09,0.45,T.wood(2,1),frontX+k.face*1.05,0.5,tz+1.05);
+      box(0.52,0.58,0.52,T.woodLight(1,1),frontX+k.face*1.05,0.29,tz+0.25);}
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.075,12,10),
+      new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffb45e,emissiveIntensity:2.2,roughness:0.3}));
+    bulb.position.set(frontX+k.face*1.0,2.42,tz);scene.add(bulb); // emissive saja: hemat lampu titik
+    // carport / garasi / kendaraan di sisi pekarangan, tidak menutup pintu
+    const sideZ=k.z-o.doorOff*1.9;
+    if(o.carport){const cp=box(2.5,0.08,4.7,new THREE.MeshStandardMaterial({color:0x9ab8b0,transparent:true,opacity:0.5,roughness:0.3}),
+        frontX+k.face*1.25,2.55,sideZ);cp.rotation.z=-k.face*0.12;
+      [-2.1,2.1].forEach(dz=>cyl(0.045,0.045,2.4,T.iron(),frontX+k.face*2.35,1.2,sideZ+dz,scene,10));
+      if(o.vehicle==='car')carportCar(frontX+k.face*1.25,sideZ,0,o.vehicleColor||0x5a6a7a);
+      else if(o.vehicle==='motor')motor(frontX+k.face*1.1,sideZ,k.face>0?Math.PI/2:-Math.PI/2,o.vehicleColor||0x2e5a7a);}
+    else if(o.vehicle==='motor')motor(frontX+k.face*1.25,sideZ,k.face>0?Math.PI/2:-Math.PI/2,o.vehicleColor||0x7a4a3a);
+    if(o.laundry){const lx=frontX+k.face*1.45;
+      cyl(0.025,0.025,2.0,T.woodDark(1,1),lx,1.0,tz-1.9,scene,8);
+      cyl(0.025,0.025,2.0,T.woodDark(1,1),lx,1.0,tz+1.9,scene,8);
+      const line=cyl(0.01,0.01,3.8,std(0x2e3436,0.6,0.6),lx,1.95,tz,scene,6);line.rotation.x=Math.PI/2;
+      [0xc96a5a,0x7d9ab8,0xe8dcc0].forEach((col,i)=>{
+        const cloth=new THREE.Mesh(new THREE.PlaneGeometry(0.55,0.68),
+          new THREE.MeshStandardMaterial({color:col,roughness:0.95,side:THREE.DoubleSide}));
+        cloth.position.set(lx,1.6,tz-1.1+i*1.1);cloth.rotation.y=Math.PI/2;cloth.castShadow=true;scene.add(cloth);});}
+    pekarangan(k,o.yardDepth||2.7,{pathZ:tz,treeSide:o.treeSide||1,flowers:o.flowers||8,tree:o.tree!=='none'&&o.tree!=='banana'&&o.tree!=='mango',treeScale:o.treeScale||0.95,chairs:false});
+    if(o.tree==='banana')bananaTree(frontX+k.face*1.15,k.z+(o.treeSide||1)*(k.d/2-1.0),1.0);
+    if(o.tree==='mango')mangoTree(frontX+k.face*1.05,k.z+(o.treeSide||1)*(k.d/2-1.05),0.95);
+    if(o.garden)vegetableRows(frontX+k.face*1.35,k.z+o.garden,1.35,2.4,0);
+    npcFence(k,o.doorOff,!!o.highFence);
+    npcSign(k,o.name,o.signBg||'#37503f','#f6ead2',o.h>4.4?3.35:2.78);
+    return {bx,frontX};
+  }
+  const residentSpecs=[
+    ['warga-w-utara',{seed:711,wall:'#b8c8b0',trim:'#4e6a4a',roof:'pelana',roofColor:0x7a4a38,h:3.25,doorOff:1.35,name:'RUMAH PAK HAJI',carport:true,vehicle:'car',vehicleColor:0x4a5a6a,tree:'mango',garden:-2.2}],
+    ['warga-w-selatan1',{seed:721,wall:'#a8bfd4',trim:'#3e5a7a',roof:'limas',roofColor:0x5a4a42,h:3.4,doorOff:-1.25,treeSide:-1,name:'RUMAH BU SARI',vehicle:'motor',vehicleColor:0x2e5a7a,tree:'banana',laundry:true}],
+    ['warga-w-selatan2',{seed:731,wall:'#e8b8a0',trim:'#9a5a3e',roof:'dak',h:5.8,doorOff:1.5,name:'RUMAH PAK RT',balcony:true,carport:true,vehicle:'car',vehicleColor:0x8a3a3a,tree:'mango',highFence:true,flowers:12}],
+    ['warga-e-utara',{seed:741,wall:'#c8b8d4',trim:'#6a5a7a',roof:'pelana',roofColor:0x6a3e34,h:3.15,doorOff:-1.4,treeSide:-1,name:'RUMAH MBAK DEWI',vehicle:'motor',vehicleColor:0xc94f6e,tree:'banana',garden:2.1}],
+    ['warga-e-selatan1',{seed:751,wall:'#a8d4c0',trim:'#2e6a52',roof:'seng',roofColor:0x7d8a84,h:3.05,doorOff:1.25,name:'RUMAH BANG JAYA',carport:true,vehicle:'motor',vehicleColor:0xe0a83e,laundry:true}],
+    ['warga-e-selatan2',{seed:761,wall:'#e8d8a0',trim:'#8a6a2e',roof:'limas',roofColor:0x7a4632,h:3.55,doorOff:-1.5,treeSide:-1,name:'RUMAH BU TINI',vehicle:'motor',vehicleColor:0x37503f,tree:'mango',garden:-2.0}],
+    ['warga-w-belakang1',{seed:771,wall:'#d4c8b8',trim:'#7a6a52',roof:'pelana',roofColor:0x8a5a3a,h:3.2,doorOff:1.2,name:'RUMAH PAK WARTO',tree:'banana',garden:2.3,laundry:true}],
+    ['warga-w-belakang2',{seed:781,wall:'#b0c4d8',trim:'#46627e',roof:'dak',h:5.7,doorOff:-1.35,treeSide:-1,name:'RUMAH KOS MELATI',balcony:true,vehicle:'motor',vehicleColor:0x4a4a8a,tree:'mango'}],
+    ['warga-e-belakang1',{seed:791,wall:'#e0c0b0',trim:'#8a5242',roof:'limas',roofColor:0x5f4438,h:3.45,doorOff:1.45,name:'RUMAH BU WATI',carport:true,vehicle:'car',vehicleColor:0x2e4a3a,tree:'banana'}],
+    ['warga-e-belakang2',{seed:801,wall:'#c4d8a8',trim:'#5a7a3e',roof:'pelana',roofColor:0x74452e,h:3.3,doorOff:-1.3,treeSide:-1,name:'RUMAH PAK DEDI',vehicle:'motor',vehicleColor:0xb23a2c,tree:'mango',garden:2.2}],
+  ];
+  residentSpecs.forEach(([id,spec])=>{
+    const k=LAYOUT.find(v=>v.id===id);residentHouse(k,spec);});
+
+  // gang kecil ke baris belakang + selokan + pagar tanaman (akses rumah belakang)
+  function gang(x0,x1,z){
+    const len=Math.abs(x1-x0),cx=(x0+x1)/2;
+    const path=new THREE.Mesh(new THREE.PlaneGeometry(len,1.55),T.paving(8,1));
+    path.rotation.x=-Math.PI/2;path.position.set(cx,0.032,z);path.receiveShadow=true;scene.add(path);
+    [-0.92,0.92].forEach(dz=>box(len,0.07,0.3,std(0x4c463c,0.95),cx,0.035,z+dz,scene,false));
+    for(let x=Math.min(x0,x1)+1.2;x<Math.max(x0,x1)-0.6;x+=2.4)
+      potPlant(x,z+(Math.round(x)%2?1.25:-1.25),0.62);
+  }
+  gang(-4.2,7.4,-4.25);gang(-4.2,7.4,7.25);
+  gang(13.6,23.6,-10.15);gang(13.6,23.6,7.25);
+  // kebun timur: bedeng sayur, pisang, mangga, pagar bambu, gubuk alat
+  {
+    const k=LAYOUT.find(v=>v.id==='kebun-timur');
+    vegetableRows(k.x-1.3,k.z-1.2,4.6,4.4,0);
+    vegetableRows(k.x+2.2,k.z+2.0,2.2,2.6,0);
+    bananaTree(k.x-2.7,k.z+2.65,1.08);bananaTree(k.x+2.75,k.z-2.7,0.95);
+    mangoTree(k.x+2.55,k.z+0.2,1.0);
+    for(let x=k.x-k.w/2+0.3;x<k.x+k.w/2;x+=0.42)
+      cyl(0.035,0.04,0.95,T.woodLight(1,1),x,0.48,k.z-k.d/2+0.18,scene,8);
+    box(1.5,1.15,1.25,T.wood(2,1),k.x-2.55,0.58,k.z-2.55);
+    const hutRoof=box(1.85,0.08,1.6,std(0x8a6a42,0.9),k.x-2.55,1.32,k.z-2.55);hutRoof.rotation.z=0.16;
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.7,0.55),T.label('KEBUN WARGA','#37503f','#f6ead2'));
+    sign.position.set(k.x-k.w/2+0.12,1.15,k.z+0.6);sign.rotation.y=-Math.PI/2;scene.add(sign);
+  }
+  // lapangan kampung: rumput, garis, gawang, bangku, pohon, anak bermain
+  {
+    const k=LAYOUT.find(v=>v.id==='lapangan');
+    const field=new THREE.Mesh(new THREE.PlaneGeometry(k.w-0.5,k.d-0.5),T.ground(8,7));
+    field.rotation.x=-Math.PI/2;field.position.set(k.x,0.028,k.z);field.receiveShadow=true;scene.add(field);
+    const lineMat=std(0xf2ecd8,0.85);
+    const line=(w,d,x,z)=>box(w,0.018,d,lineMat,x,0.045,z,scene,false,false);
+    line(k.w-1.4,0.12,k.x,k.z-k.d/2+0.75);line(k.w-1.4,0.12,k.x,k.z+k.d/2-0.75);
+    line(0.12,k.d-1.5,k.x-k.w/2+0.75,k.z);line(0.12,k.d-1.5,k.x+k.w/2-0.75,k.z);
+    line(k.w-1.4,0.1,k.x,k.z);
+    const circle=new THREE.Mesh(new THREE.TorusGeometry(1.35,0.045,8,40),lineMat);
+    circle.rotation.x=Math.PI/2;circle.position.set(k.x,0.05,k.z);scene.add(circle);
+    [-1,1].forEach(sd=>{
+      line(3.4,0.1,k.x,k.z+sd*(k.d/2-2.0));
+      line(0.1,1.25,k.x-1.7,k.z+sd*(k.d/2-1.38));
+      line(0.1,1.25,k.x+1.7,k.z+sd*(k.d/2-1.38));
+      const gz=k.z+sd*(k.d/2-0.78);
+      [-1.35,1.35].forEach(dx=>cyl(0.045,0.045,1.65,std(0xe8e2d0,0.5,0.4),k.x+dx,0.83,gz,scene,10));
+      const bar=cyl(0.045,0.045,2.8,std(0xe8e2d0,0.5,0.4),k.x,1.66,gz,scene,10);bar.rotation.z=Math.PI/2;
+      const net=new THREE.Mesh(new THREE.PlaneGeometry(2.7,1.55),
+        new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.16,side:THREE.DoubleSide}));
+      net.position.set(k.x,0.82,gz+sd*0.42);scene.add(net);});
+    // bangku penonton + pohon peneduh di tepi, tidak masuk lapangan
+    [[k.x+k.w/2-0.35,k.z-2.6],[k.x+k.w/2-0.35,k.z+0.2],[k.x-k.w/2+0.35,k.z+2.8]].forEach(p=>{
+      box(0.45,0.09,1.7,T.wood(1,2),p[0],0.48,p[1]);
+      [-0.65,0.65].forEach(dz=>box(0.42,0.45,0.09,T.iron(),p[0],0.23,p[1]+dz));});
+    treeReal(k.x-k.w/2+0.55,k.z-k.d/2+0.65,1.18);
+    mangoTree(k.x+k.w/2-0.55,k.z+k.d/2-0.65,0.95);
+    bananaTree(k.x-k.w/2+0.6,k.z+k.d/2-0.7,0.9);
+    const ball=new THREE.Mesh(new THREE.SphereGeometry(0.24,20,14),std(0xf2ecd8,0.55));
+    ball.position.set(k.x+0.8,0.24,k.z+0.7);ball.castShadow=true;scene.add(ball);
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.0,0.62),T.label('LAPANGAN KAMPUNG','#2e6a4a','#ffffff'));
+    sign.position.set(k.x+k.w/2-0.12,1.25,k.z-4.25);sign.rotation.y=Math.PI/2;scene.add(sign);
+    cyl(0.04,0.04,1.25,T.woodDark(1,1),k.x+k.w/2-0.12,0.62,k.z-4.25,scene,8);
+  }
+
   // backdrop kota: ruko/rumah deret rapi jauh di ujung jalan + sisi belakang
   // (menghadap jalan, di kavlingnya sendiri — bukan di jalan/gunung)
-  function backdropHouse(x,z,face,pastel,h,roofKind){
-    const g=new THREE.Group();scene.add(g);
-    box(5.4,h,5.8,T.pastel(680+((x*3+z)|0),pastel,4,3),x,h/2,z,g);
-    if(roofKind==='limas')limasRoof(x,z,6.4,6.8,h,1.7,T.roof(5,4),g);
-    else if(roofKind==='dak')box(5.9,0.3,6.3,T.pastel(685,'#d8c6a4',4,2),x,h+0.15,z,g);
-    else roofPrism(x,z,6.3,6.7,h,h+1.55,T.roof(5,4),g);
-    for(let i=0;i<3;i++)nakoWindow(x+face*2.78,1.75,z-1.8+i*1.8,face>0?Math.PI/2:-Math.PI/2,i!==1,0.85,1.1);
-    if(h>4.4)for(let i=0;i<3;i++)nakoWindow(x+face*2.78,4.35,z-1.8+i*1.8,face>0?Math.PI/2:-Math.PI/2,i===1,0.85,1.1);
-    contactShadow(x,z,7.2,7.4,0.26);
-  }
-  backdropHouse(3.4,-24.5,1,'#d9e2e8',3.2,'pelana');
-  backdropHouse(17.2,-21.5,-1,'#e8d3c8',5.9,'dak');
-  backdropHouse(3.4,27.5,1,'#dfe8d0',5.9,'limas');
-  backdropHouse(17.2,26.5,-1,'#e3dcc8',3.2,'pelana');
-  backdropHouse(-6.5,-8.6,1,'#e6ddc8',3.4,'limas');   // belakang blok barat
-  backdropHouse(-6.5,11.6,1,'#d5e0e4',5.9,'dak');
-  backdropHouse(27,-5.6,-1,'#ead9c4',3.4,'pelana');   // belakang blok timur
-  backdropHouse(27,11.2,-1,'#dde4d2',5.9,'limas');
   // menara jauh siluet kota (di tanah datar, bukan gunung)
   [[-16,-34,15],[24,-38,19],[34,20,13],[-20,26,11]].forEach(t=>{
     box(5.5,t[2],5.5,T.pastel(690,'#9aa4ac',3,8),t[0],t[2]/2,t[1]);
@@ -774,12 +930,12 @@ function build(scene){
       box(0.7,0.9,0.06,new THREE.MeshStandardMaterial({color:0x6a4a26,emissive:0xffa63e,emissiveIntensity:1.1,roughness:0.4}),
         t[0]+fx*1.6,fy,t[1]+2.78,scene,false,false);});
   // pohon peneduh tepi trotoar (di sudut kavling, tidak menutup akses)
-  [[-7.5,1],[9.8,1],[-12.5,-1],[15.5,-1],[21.5,1]].forEach(p=>{
+  [[-12.5,-1],[15.5,-1],[21.5,1]].forEach(p=>{
     treeReal(roadX(p[0])+p[1]*3.85,p[0],1.0);});
-  motor(roadX(-2.2)-3.55,-2.2,0.25,0x4a5a7a);          // motor parkir tepi trotoar
-  motor(roadX(7.6)+3.55,7.6,-0.2,0x7a4a3a);
+  motor(7.9,-2.2,0.25,0x4a5a7a);          // motor di pekarangan kita
+  motor(13.0,-1.6,-0.2,0x7a4a3a);         // motor sisi selatan warung
   // tiang listrik mengikuti lengkung jalan di tepi trotoar timur
-  const poleZ=[-15,10.5]; // v6: tiang jarang, jarak wajar ~25m satu sisi jalan
+  const poleZ=[-15,18.5]; // v6: tiang jarang, jarak wajar ~25m satu sisi jalan
   const poleX=z=>roadX(z)+3.62;
   poleZ.forEach(z=>{
     cyl(0.09,0.12,7.6,std(0x6a625a,0.9),poleX(z),3.8,z,scene,10);
@@ -797,9 +953,9 @@ function build(scene){
     cable(new THREE.Vector3(poleX(poleZ[i]),6.7,poleZ[i]),
           new THREE.Vector3(poleX(poleZ[i+1]),6.7,poleZ[i+1]),0.7);}
   cable(new THREE.Vector3(poleX(-15),6.7,-15),new THREE.Vector3(7.6,3.6,-8.6),0.45); // sambungan rumah tukang
-  cable(new THREE.Vector3(poleX(10.5),6.7,10.5),new THREE.Vector3(13.9,3.6,5.6),0.45); // sambungan warung
+  cable(new THREE.Vector3(poleX(18.5),6.7,18.5),new THREE.Vector3(13.9,3.6,5.6),0.45); // sambungan warung
   // lampu jalan di TEPI trotoar sudut kavling (bukan depan warung/akses pembeli)
-  [[-4.6,-1],[6.9,1],[14.8,-1]].forEach(p=>{
+  [[-6.2,-1],[14.8,-1],[20,1]].forEach(p=>{
     const z=p[0],side=p[1],lx=roadX(z)+side*3.55;
     cyl(0.06,0.09,5.2,T.iron(),lx,2.6,z,scene,10);
     const arm=cyl(0.04,0.04,1.35,T.iron(),lx-side*0.6,5.15,z,scene,8);
@@ -857,22 +1013,27 @@ function build(scene){
     g.rotation.z=0.05;contactShadow(x,z,1.1,1.7,0.32);
     return g;}
   sepeda(7.55,5.55,0.35,0x37503f);                                  // sepeda di pekarangan kita
-  sepeda(13.35,8.15,-0.3,0xc94f6e);                                 // dekat warung (tidak menutup akses)
+  sepeda(13.05,-1.7,-0.3,0xc94f6e);                                 // dekat warung (tidak menutup akses)
   // kendaraan bergerak pelan di jalan berkelok
   refs.vehicles=[];
-  const mv1=motor(roadX(-13)-0.95,-13,0,0x2e5a7a);refs.vehicles.push({g:mv1,z:-13,speed:2.6,lane:-0.95,dir:1});
-  const mv2=carportCar(roadX(17)+0.95,17,Math.PI,0x8a8d90);refs.vehicles.push({g:mv2,z:17,speed:2.1,lane:0.95,dir:-1});
-  const mv3=sepeda(roadX(6)-1.55,6,0,0xe0a83e);refs.vehicles.push({g:mv3,z:6,speed:1.35,lane:-1.55,dir:1});
+  const mv1=motor(roadX(-13)+0.95,-13,0,0x2e5a7a);refs.vehicles.push({g:mv1,z:-13,speed:2.6,lane:0.95,dir:1});
+  const mv2=carportCar(roadX(17)-0.95,17,Math.PI,0x8a8d90);refs.vehicles.push({g:mv2,z:17,speed:2.1,lane:-0.95,dir:-1});
+  const mv3=sepeda(roadX(6)+1.55,6,0,0xe0a83e);refs.vehicles.push({g:mv3,z:6,speed:1.35,lane:1.55,dir:1});
   // 5 warga lain (total 10 NPC) di taman/teras/tepi jalan — tidak menutup akses
   const warga=[
-    ['bambang',5.9,-11.7,2.6],['sinta',7.9,8.9,-1.2],['wiryo',3.4,-12.15,1.2],
-    ['dimas',13.15,-3.1,-1.85],['raka',5.15,-13.9,0.7]];
+    ['bambang',5.55,-16.2,-1.2],['sinta',7.9,8.9,-1.2],['wiryo',4.7,-19.0,-1.2],
+    ['dimas',13.15,-3.1,-1.85],['raka',2.1,-18.0,0.7]];
   refs.warga={};
   warga.forEach(w=>{
     const data=window.WS_NPCS.byId(w[0]);
     const p=window.WS_CHEF.build(scene,Object.assign({x:w[1],z:w[2],rotY:w[3],
       scale:1.12,noApron:true,noSpatula:true},data.look));
     refs.npcs.push(p);refs.warga[w[0]]={data,person:p,x:w[1],z:w[2]};});
+  // anak-anak bermain di lapangan (aktivitas hidup, bukan NPC dialog)
+  [[-1.8,-20.4,0.8,'#c94f38'],[2.6,-17.2,-0.7,'#2e6a9a'],[0.2,-15.8,2.4,'#e0a83e']].forEach(c=>{
+    const kid=window.WS_CHEF.build(scene,{x:c[0],z:c[1],rotY:c[2],scale:0.78,
+      noApron:true,noSpatula:true,shirt:c[3],shirtSeed:811,pants:'#33302c',pantsSeed:813});
+    refs.npcs.push(kid);});
   // data NPC penghuni rumah + Bu Lastri (posisi untuk dialog)
   refs.npcSpots=[
     {data:window.WS_NPCS.byId('lastri'),x:12.55,z:2.6,shop:true},
@@ -897,13 +1058,32 @@ function build(scene){
     wl.receiveShadow=true;scene.add(wl);});
   contactShadow(16.6,2.6,7.6,8.2,0.3);
   refs.LAYOUT=LAYOUT;refs.roadX=roadX;
+  refs.auditLayout=function(){
+    const rects=LAYOUT.map(k=>({id:k.id,type:k.type,x0:k.x-k.w/2,x1:k.x+k.w/2,z0:k.z-k.d/2,z1:k.z+k.d/2}));
+    const overlaps=[];
+    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){
+      const a=rects[i],b=rects[j];
+      const ox=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0);
+      const oz=Math.min(a.z1,b.z1)-Math.max(a.z0,b.z0);
+      if(ox>0.02&&oz>0.02)overlaps.push({a:a.id,b:b.id,ox:+ox.toFixed(2),oz:+oz.toFixed(2)});}
+    const roadViolations=[];
+    rects.filter(r=>r.type==='resident'||r.type.startsWith('npc-')||r.type==='rumah-kita'||r.type==='warung-sembako')
+      .forEach(r=>{for(let z=r.z0;z<=r.z1;z+=0.4){
+        const cx=roadX(z);
+        if(r.x0<cx+2.0&&r.x1>cx-2.0){roadViolations.push({id:r.id,z:+z.toFixed(1),roadX:+cx.toFixed(2)});break;}}});
+    const field=rects.find(r=>r.type==='lapangan');
+    const fieldOverlaps=rects.filter(r=>r!==field&&Math.min(r.x1,field.x1)-Math.max(r.x0,field.x0)>0.02&&Math.min(r.z1,field.z1)-Math.max(r.z0,field.z0)>0.02).map(r=>r.id);
+    return {residentHouses:LAYOUT.filter(k=>k.type==='resident'||k.type.startsWith('npc-')).length,
+      totalBuildings:LAYOUT.filter(k=>k.type==='resident'||k.type.startsWith('npc-')||k.type==='rumah-kita'||k.type==='warung-sembako').length,
+      overlaps,roadViolations,fieldOverlaps,waterBodies:0,
+      zones:LAYOUT.map(k=>k.id+':'+k.type)};};
   refs.update=function(t,dt){
     refs.npcs.forEach((p,i)=>p.update(t+i*1.7,dt,{mode:'owner',stirring:false,wokItems:[]}));
     refs.vehicles.forEach(v=>{
       v.z+=v.dir*v.speed*dt;
-      if(v.z>21)v.z=-19;if(v.z<-19)v.z=21;
+      if(v.z>35)v.z=-33;if(v.z<-33)v.z=35;
       v.g.position.set(roadX(v.z)+v.lane,0,v.z);
-      v.g.rotation.y=(v.dir>0?0:Math.PI)+roadYaw(v.z)*(v.dir>0?1:-1);});
+      v.g.rotation.y=(v.dir>0?0:Math.PI)+roadYaw(v.z);});
     // door swing toward target with ease
     refs.doorAngle+=(refs.doorTarget-refs.doorAngle)*Math.min(1,dt*3.2);
     doorPivot.rotation.y=refs.doorAngle;

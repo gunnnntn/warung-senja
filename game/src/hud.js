@@ -1,24 +1,26 @@
 // Warung Senja — DOM HUD (dark translucent panels, readable over 3D)
 (function(){
 'use strict';
-let els={},cb={},orderSig='',toastTimer=null;
+let els={},cb={},orderSig='',toastTimer=null,rootEl=null;
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e;}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function init(callbacks){
   cb=callbacks;
-  const root=document.getElementById('hud');
-  root.innerHTML='';
+  const root=document.getElementById('hud');rootEl=root;
+  root.innerHTML='';root.className='hud-kitchen';
   // top bar
   const top=el('div','panel topbar');
   top.innerHTML=`<div class="brand">🍳 Warung Senja</div>
     <div class="stat">Hari <b id="h-day">1</b></div>
     <div class="stat">⏱ <b id="h-time">2:30</b></div>
     <div class="stat">🪙 <b id="h-coins">0</b><span class="dim"> / <span id="h-target">60</span></span></div>
-    <div class="stat">⭐ <b id="h-score">0</b></div>
+    <div class="stat stat-score">⭐ <b id="h-score">0</b></div>
     <div class="stat combo" id="h-combo-wrap">🔥 Combo <b id="h-combo">×0</b></div>
-    <div class="stat">🌶 Bumbu <b id="h-spice">3</b></div>`;
+    <div class="stat stat-spice">🌶 Bumbu <b id="h-spice">3</b></div>`;
   root.appendChild(top);
   // orders queue (left)
   const orders=el('div','orders');orders.id='h-orders';root.appendChild(orders);
+  const compact=el('div','panel compact-orders hidden');compact.id='h-compact-orders';root.appendChild(compact);
   // active recipe checklist (right)
   const recipe=el('div','panel recipe');recipe.id='h-recipe';root.appendChild(recipe);
   // bottom center: cook meter + heat + actions
@@ -59,19 +61,44 @@ function init(callbacks){
   shop.innerHTML=`<div class="shop-title">🏪 Warung Sembako Bu Lastri</div>
     <div class="shop-sub">Klik bahan untuk beli (+3 stok), atau paket hemat:</div>`;
   window.WS_DATA.INGREDIENTS.forEach(ing=>{
-    const b=el('button','shop-btn',`${ing.name} <span class="dim">+3</span> · 🪙<span data-price="${ing.id}"></span>`);
+    const b=el('button','shop-btn',`${ing.name} <span class="dim">+3 · stok <span data-shop-stock="${ing.id}">6</span></span> · 🪙<span data-price="${ing.id}"></span>`);b.dataset.buy=ing.id;
     b.addEventListener('click',()=>cb.onBuy(ing.id));shop.appendChild(b);});
-  const pack=el('button','shop-btn pack','📦 Paket Semua Bahan +3 · 🪙18');
+  const pack=el('button','shop-btn pack','📦 Paket Semua Bahan +3 · 🪙18');pack.dataset.pack='1';
   pack.addEventListener('click',()=>cb.onBuyPack());shop.appendChild(pack);
   root.appendChild(shop);
   const dialog=el('div','panel dialog hidden');dialog.id='h-dialog';root.appendChild(dialog);
   els.dialog=dialog;
+  // touch controls for outside exploration (shown on coarse pointers / narrow screens)
+  const touch=el('div','touch-controls');
+  touch.innerHTML=`<div class="touch-pad" aria-label="Kontrol jalan">
+      <button data-move="w" aria-label="Jalan maju">▲</button>
+      <button data-move="a" aria-label="Jalan kiri">◀</button>
+      <button data-move="s" aria-label="Jalan mundur">▼</button>
+      <button data-move="d" aria-label="Jalan kanan">▶</button>
+    </div>
+    <div class="touch-actions">
+      <button data-touch-act="interact">E<br><span>Interaksi</span></button>
+      <button data-touch-act="pack">F<br><span>Paket</span></button>
+    </div>`;
+  root.appendChild(touch);
+  touch.querySelectorAll('[data-move]').forEach(b=>{
+    const key=b.dataset.move;
+    const down=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(err){}cb.onMoveKey&&cb.onMoveKey(key,true);};
+    const up=e=>{e.preventDefault();cb.onMoveKey&&cb.onMoveKey(key,false);};
+    b.addEventListener('pointerdown',down);
+    b.addEventListener('pointerup',up);
+    b.addEventListener('pointercancel',up);
+    b.addEventListener('lostpointercapture',()=>cb.onMoveKey&&cb.onMoveKey(key,false));
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+  touch.querySelector('[data-touch-act="interact"]').addEventListener('click',()=>cb.onInteract&&cb.onInteract());
+  touch.querySelector('[data-touch-act="pack"]').addEventListener('click',()=>cb.onBuyPack&&cb.onBuyPack());
   // controls hint
   const hint=el('div','panel hint',
     `Klik mangkuk / <b>1–8</b> bahan &nbsp;·&nbsp; <b>Q/W</b> api &nbsp;·&nbsp; tahan <b>Spasi</b> aduk &nbsp;·&nbsp; <b>Enter</b> sajikan &nbsp;·&nbsp; <b>E</b> keluar / beli / pulang &nbsp;·&nbsp; <b>WASD</b> jalan di luar &nbsp;·&nbsp; <b>C</b> kamera TPP`);
   root.appendChild(hint);
   // toast
-  const toast=el('div','toast');toast.id='h-toast';root.appendChild(toast);
+  const toast=el('div','toast');toast.id='h-toast';toast.setAttribute('aria-live','polite');root.appendChild(toast);
   // tutorial overlay
   const tut=el('div','overlay');tut.id='h-tutorial';
   tut.innerHTML=`<div class="card">
@@ -92,7 +119,26 @@ function init(callbacks){
   tut.querySelector('#btn-start').addEventListener('click',()=>cb.onStart());
   // day-end overlay
   const day=el('div','overlay hidden');day.id='h-dayend';root.appendChild(day);
-  els={top,orders,recipe,bottom,ingRow,toast,tut,day,objective,prompt,shop,dialog:document.getElementById('h-dialog'),
+  // pause + settings overlay
+  const pause=el('div','overlay hidden');pause.id='h-pause';
+  pause.innerHTML=`<div class="card pause-card">
+    <h1>⏸ Pause</h1>
+    <p class="sub">Istirahat dulu. Hari, pesanan, dan masakan berhenti sementara.</p>
+    <div class="settings-row">
+      <button id="btn-mute" class="dialog-btn">🔊 Suara nyala</button>
+      <label>Volume <input id="volume-range" type="range" min="0" max="100" value="50" aria-label="Volume suara"></label>
+    </div>
+    <button id="btn-resume" class="big-btn">Lanjut ▶</button>
+    <p class="sub">Tekan <b>P</b> / <b>Esc</b> untuk lanjut · <b>M</b> suara</p>
+  </div>`;
+  root.appendChild(pause);
+  const muteBtn=pause.querySelector('#btn-mute');
+  const syncMute=()=>{const muted=window.WS_AUDIO&&window.WS_AUDIO.isMuted&&window.WS_AUDIO.isMuted();
+    muteBtn.textContent=muted?'🔇 Suara mati':'🔊 Suara nyala';};
+  muteBtn.addEventListener('click',()=>{if(cb.onMute)cb.onMute();syncMute();});
+  pause.querySelector('#volume-range').addEventListener('input',e=>{if(cb.onVolume)cb.onVolume(+e.target.value/100);});
+  pause.querySelector('#btn-resume').addEventListener('click',()=>cb.onResume&&cb.onResume());
+  els={top,orders,compact,recipe,bottom,ingRow,toast,tut,day,pause,touch,objective,prompt,shop,hint,dialog:document.getElementById('h-dialog'),
     dayNum:top.querySelector('#h-day'),time:top.querySelector('#h-time'),
     coins:top.querySelector('#h-coins'),target:top.querySelector('#h-target'),
     score:top.querySelector('#h-score'),combo:top.querySelector('#h-combo'),
@@ -101,11 +147,29 @@ function init(callbacks){
     stir:bottom.querySelector('#h-stir'),serveBtn:bottom.querySelector('#btn-serve')};
 }
 function fmtTime(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
-function update(st){
+function update(st){if(!update._blur){update._blur=true;document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))e.target.closest('button').blur();});}
+  const inKitchen=st.mode==='kitchen';
+  const shopping=!inKitchen&&!!st.nearShop;
+  if(rootEl){rootEl.classList.toggle('hud-kitchen',inKitchen);
+    rootEl.classList.toggle('hud-outside',!inKitchen);
+    rootEl.classList.toggle('hud-shopping',shopping);
+    rootEl.classList.toggle('hud-walk',st.mode==='walk');
+    rootEl.classList.toggle('hud-dialog-open',!!st.dialogOpen);}
+  // Context-sensitive HUD: cooking controls exist only in the kitchen.
+  els.bottom.style.display=inKitchen?'':'none';
+  els.ingRow.style.display=inKitchen?'':'none';
+  els.recipe.style.display=inKitchen?'':'none';
+  els.orders.style.display=inKitchen?'':'none';
+  els.compact.classList.toggle('hidden',inKitchen);
+  if(inKitchen&&els.dialog)els.dialog.classList.add('hidden');
+  if(!shopping&&els.shop)els.shop.classList.add('hidden');
+  els.hint.innerHTML=inKitchen
+    ?`Klik mangkuk / <b>1–8</b> bahan &nbsp;·&nbsp; <b>Q/W</b> api &nbsp;·&nbsp; tahan <b>Spasi</b> aduk &nbsp;·&nbsp; <b>Enter</b> sajikan &nbsp;·&nbsp; <b>E</b> keluar beli bahan`
+    :`<b>WASD</b> jalan &nbsp;·&nbsp; <b>E</b> interaksi`;
   els.dayNum.textContent=st.day;
   els.time.textContent=fmtTime(st.dayTimeLeft);
   els.time.parentElement.classList.toggle('urgent',st.dayTimeLeft<20&&st.playing);
-  els.coins.textContent=st.coins;els.target.textContent=st.target;
+  els.coins.textContent=st.coins+' · progres '+st.earnedToday;els.target.textContent=st.target;
   els.score.textContent=st.score;
   els.combo.textContent='×'+st.combo;
   els.comboWrap.classList.toggle('hot',st.combo>=3);
@@ -122,7 +186,9 @@ function update(st){
         <span class="oc-plate" title="${o.recipe.name}">${dishIcon}</span></div>
         <div class="patience"><div class="patience-fill" data-uid="${o.uid}"></div></div>
         <div class="oc-mood" data-mood="${o.uid}">😊 santai</div>`;
+      card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Pilih pesanan '+o.recipe.name);
       card.addEventListener('click',()=>cb.onSelectOrder(o.uid));
+      card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cb.onSelectOrder(o.uid);}});
       els.orders.appendChild(card);});
     if(!st.orders.length)els.orders.innerHTML='<div class="panel order-card dim-card">Menunggu pelanggan…</div>';
   }
@@ -134,6 +200,12 @@ function update(st){
     const mood=els.orders.querySelector(`[data-mood="${o.uid}"]`);
     if(mood){mood.textContent=f>0.55?'😊 santai':f>0.3?'😐 menunggu…':f>0.15?'😟 mulai gelisah':'😤 hampir pergi!';
       mood.style.color=f>0.3?'#cfe0b8':f>0.15?'#ffcf7a':'#ff9a8a';}});
+  if(!inKitchen){
+    const next=st.orders[0];
+    els.compact.innerHTML=next
+      ?`🧾 <b>${st.orders.length} pesanan</b><span>${next.recipe.name} · sabar ${Math.max(0,Math.round(next.patience/next.patienceMax*100))}%</span>`
+      :'🧾 <b>Belum ada pesanan</b>';
+  }
   // recipe checklist
   const active=st.orders.find(o=>o.uid===st.activeUid);
   if(active){
@@ -159,9 +231,13 @@ function update(st){
     els.objective.style.display=st.objective?'':'none';}
   if(els.prompt){els.prompt.innerHTML=st.prompt||'';
     els.prompt.classList.toggle('hidden',!st.prompt);}
-  if(els.shop){els.shop.classList.toggle('hidden',!st.nearShop);els.recipe.style.display=st.nearShop?'none':'';
-    if(st.prices)els.shop.querySelectorAll('[data-price]').forEach(sp=>{
-      sp.textContent=st.prices[sp.dataset.price];});}
+  if(els.shop){els.shop.classList.toggle('hidden',!shopping);
+    if(st.prices)els.shop.querySelectorAll('[data-price]').forEach(sp=>{sp.textContent=st.prices[sp.dataset.price];});
+    els.shop.querySelectorAll('[data-shop-stock]').forEach(sp=>{sp.textContent=st.stock?st.stock[sp.dataset.shopStock]:'-';});
+    els.shop.querySelectorAll('[data-buy]').forEach(b=>{b.disabled=st.coins<(st.prices?st.prices[b.dataset.buy]:999);});
+    const pack=els.shop.querySelector('[data-pack]');
+    if(pack){const price=st.packPrice||18;pack.disabled=st.coins<price;
+      pack.textContent=`📦 Paket Semua Bahan +3 · 🪙${price}${price<18?' (akrab)':''}`;}}
   // cook meter: cook 0..130 mapped to %
   const pct=Math.min(100,st.cook/130*100);
   els.needle.style.left=pct+'%';
@@ -192,18 +268,20 @@ function showDayEnd(html,onButton){
 }
 function hideDayEnd(){els.day.classList.add('hidden');}
 function showDialog(npc,text,choices,onChoice){
-  els.dialog.innerHTML=`<div class="dialog-name">💬 ${npc.name}</div>
-    <div class="dialog-role">${npc.role} · ${npc.personality}</div>
-    <div class="dialog-text">${text}</div><div class="dialog-choices"></div>`;
+  els.dialog.innerHTML=`<div class="dialog-name">💬 ${esc(npc.name)}</div>
+    <div class="dialog-role">${esc(npc.role)} · ${esc(npc.personality)}</div>
+    <div class="dialog-text">${esc(text)}</div><div class="dialog-choices"></div>`;
   const wrap=els.dialog.querySelector('.dialog-choices');
   (choices||[]).forEach((c,i)=>{
-    const b=el('button','dialog-btn',c.label);
+    const b=el('button','dialog-btn',esc(c&&c.label));
     b.addEventListener('click',()=>onChoice(i));wrap.appendChild(b);});
   const close=el('button','dialog-btn','Sampai jumpa! 👋');
   close.addEventListener('click',()=>{hideDialog();if(onChoice)onChoice(-1);});
   wrap.appendChild(close);
   els.dialog.classList.remove('hidden');
 }
-function hideDialog(){if(els.dialog)els.dialog.classList.add('hidden');}
-window.WS_HUD={init,update,toast,hideTutorial,showDayEnd,hideDayEnd,showDialog,hideDialog};
+function hideDialog(){if(els.dialog)els.dialog.classList.add('hidden');
+  if(rootEl)rootEl.classList.remove('hud-dialog-open');}
+function setPaused(v){if(els.pause)els.pause.classList.toggle('hidden',!v);}
+window.WS_HUD={init,update,toast,hideTutorial,showDayEnd,hideDayEnd,showDialog,hideDialog,setPaused};
 })();

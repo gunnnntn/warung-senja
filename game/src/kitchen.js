@@ -2,14 +2,17 @@
 (function(){
 'use strict';
 const T=window.WS_TEX;
+const _geoCache=new Map(),_stdCache=new Map();
+function _boxGeo(w,h,d){const k=`b${w},${h},${d}`;if(!_geoCache.has(k))_geoCache.set(k,new THREE.BoxGeometry(w,h,d));return _geoCache.get(k);}
+function _cylGeo(rt,rb,h,seg){const k=`c${rt},${rb},${h},${seg}`;if(!_geoCache.has(k))_geoCache.set(k,new THREE.CylinderGeometry(rt,rb,h,seg));return _geoCache.get(k);}
 function box(w,h,d,mat,x,y,z,parent,cast=true,recv=true){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  const m=new THREE.Mesh(_boxGeo(w,h,d),mat);
   m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=recv;(parent||sceneRef).add(m);return m;}
 function cyl(rt,rb,h,mat,x,y,z,parent,seg=20){
-  const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);
+  const m=new THREE.Mesh(_cylGeo(rt,rb,h,seg),mat);
   m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||sceneRef).add(m);return m;}
 let sceneRef=null;
-const std=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?0.85:r,metalness:m||0});
+const std=(c,r,m)=>{const k=`${c},${r},${m}`;if(!_stdCache.has(k))_stdCache.set(k,new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?0.85:r,metalness:m||0}));return _stdCache.get(k);};
 
 function buildSky(scene){
   const geo=new THREE.SphereGeometry(110,32,18);

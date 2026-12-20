@@ -5,10 +5,10 @@ const exe='/home/hatch/workspace/makefun/.shot-tools/browsers/chromium_headless_
 const args=process.argv.slice(2);
 const play=args.includes('--play');
 const poses=args.filter(a=>/^\d$/.test(a)).map(Number);
-const list=poses.length?poses:(play?[]:[1,2,3,4,5]);
+const list=poses.length?poses:(play?[]:[1,2,3,4,5,6,7]);
 const outDir=(args[args.indexOf('--out')+1]&&args.includes('--out'))?args[args.indexOf('--out')+1]:'/tmp/previews';
-const W=args.includes('--w')?+args[args.indexOf('--w')+1]:960;
-const H=args.includes('--h')?+args[args.indexOf('--h')+1]:600;
+const W=args.includes('--w')?+args[args.indexOf('--w')+1]:(play?800:960);
+const H=args.includes('--h')?+args[args.indexOf('--h')+1]:(play?500:600);
 mkdirSync(outDir,{recursive:true});
 const browser=await chromium.launch({executablePath:exe,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio']});
 async function shotPage(url,fn){
@@ -17,25 +17,30 @@ async function shotPage(url,fn){
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200));});
   page.on('pageerror',e=>errors.push(String(e).slice(0,200)));
   await page.goto(url,{waitUntil:'commit',timeout:600000});
-  await page.waitForFunction('window.__warungReady===true',null,{timeout:600000});
+  await page.waitForFunction('window.__warungReady===true',null,{timeout:600000,polling:100});
   const extra=fn?await fn(page):undefined;
   return {page,errors,extra};
 }
 for(const n of list){
-  const {page,errors}=await shotPage(`http://localhost:8951/index.html?shot=${n}`);
-  await page.waitForTimeout(2600);
+  const {page,errors}=await shotPage(`http://localhost:8951/index.html?shot=${n}${process.env.SHOT_FAST?'&fast=1':''}`);
+  await page.waitForTimeout(process.env.SHOT_WAIT?+process.env.SHOT_WAIT:2600);
   const out=`${outDir}/cooking-preview-${n}.png`;
   const cdp=await page.context().newCDPSession(page);
   const res=await cdp.send('Page.captureScreenshot',{format:'png',fromSurface:false});
   writeFileSync(out,Buffer.from(res.data,'base64'));
-  console.log(JSON.stringify({pose:n,out,errors}));
+  console.log(JSON.stringify({pose:n,out,errors}));if(errors.length)process.exitCode=1;
   await page.close();
 }
 if(play){
-  const {page,errors,extra}=await shotPage('http://localhost:8951/index.html',async p=>{
+  const {page,errors,extra}=await shotPage(`http://localhost:8951/index.html${process.env.SHOT_FAST?'?fast=1':''}`,async p=>{
     return await p.evaluate(async()=>{
       const W=window.__warung,log={version:W.version};
+      const vis=sel=>{const e=document.querySelector(sel);return !!e&&getComputedStyle(e).display!=='none'&&e.getClientRects().length>0;};
+      const hudState=()=>({bottom:vis('.bottombar'),ingredients:vis('.ing-row'),recipe:vis('.recipe'),orders:vis('.orders'),compact:vis('.compact-orders'),shop:vis('.shop'),dialog:vis('.dialog')});
       W.start();
+      await new Promise(r=>setTimeout(r,400));
+      log.hudKitchen=hudState();
+      log.layoutAudit=W.hood.auditLayout();
       log.orders0=W.state.orders.map(o=>o.recipe.name);
       const active=W.state.orders.find(o=>o.uid===W.state.activeUid);
       log.active=active.recipe.name;
@@ -43,6 +48,9 @@ if(play){
       log.wrongRejected=W.addIngredient(wrong)===false;
       for(const id of active.recipe.items)log['add_'+id]=W.addIngredient(id);
       log.wokItems=[...W.state.wokItems];
+      W.state.wokItems.push(wrong);W.state.cook=92;
+      log.extraServeRejected=W.serve()===false;
+      W.state.wokItems=W.state.wokItems.filter(id=>id!==wrong);W.state.cook=0;
       W.setHeat(2);W.setStir(true);
       await new Promise(r=>setTimeout(r,5000));
       log.cookDeltaStir=Math.round(W.state.cook*10)/10;
@@ -65,25 +73,65 @@ if(play){
       const coinsBeforeBuy=W.state.coins;
       W.state.coins+=40; // ensure modal for the test purchase
       log.goOut=W.goOut();
-      for(let i=0;i<90&&W.state.mode!=='outside';i++)await new Promise(r=>setTimeout(r,500));
+      for(let i=0;i<300&&W.state.mode!=='outside';i++)await new Promise(r=>setTimeout(r,500));
       log.modeOutside=W.state.mode;
+      await new Promise(r=>setTimeout(r,400));log.hudOutside=hudState();
       log.chefOutside={x:Math.round(W.chefPos.x*10)/10,z:Math.round(W.chefPos.z*10)/10};
       W.goToShop();
-      for(let i=0;i<90&&!W.state.nearShop;i++)await new Promise(r=>setTimeout(r,500));
+      for(let i=0;i<300&&!W.state.nearShop;i++)await new Promise(r=>setTimeout(r,500));
       log.nearShop=W.state.nearShop;
+      await new Promise(r=>setTimeout(r,400));log.hudShop=hudState();
       log.buyPack=W.buyPack();
       log.stockAfterBuy=Object.values(W.state.stock).reduce((a,b)=>a+b,0);
       log.stockGain=log.stockAfterBuy-stockBefore;
       log.carrying=W.state.carrying;
       log.returnHome=W.returnHome();
-      for(let i=0;i<260&&W.state.mode!=='kitchen';i++)await new Promise(r=>setTimeout(r,500));
+      for(let i=0;i<500&&W.state.mode!=='kitchen';i++)await new Promise(r=>setTimeout(r,500));
       log.modeHome=W.state.mode;
+      await new Promise(r=>setTimeout(r,400));log.hudHome=hudState();
+      if(!W.state.orders.length)W.spawnOrder();
+      if(!W.state.orders.find(o=>o.uid===W.state.activeUid))W.state.activeUid=W.state.orders[0].uid;
+      const again=W.state.orders.find(o=>o.uid===W.state.activeUid);
+      log.cookAgainRecipe=again.recipe.name;
+      log.cookAgainAdds=again.recipe.items.map(id=>W.addIngredient(id));
+      W.state.cook=92;
+      log.cookAgainServed=W.serve();
+      log.invalidBuy=W.buyIngredient('tidak-ada')===false&&Number.isFinite(W.state.coins);
+      W.autosave();log.autosaved=!!localStorage.getItem('warung-senja-v7-save');
+      log.loadSave=W.loadSave();
+      const dayBeforePause=W.state.dayTimeLeft;W.state.paused=true;
+      await new Promise(r=>setTimeout(r,700));
+      log.pauseHolds=Math.abs(W.state.dayTimeLeft-dayBeforePause)<0.01;
+      W.state.paused=false;
+      dispatchEvent(new KeyboardEvent('keydown',{key:'p'}));
+      await new Promise(r=>setTimeout(r,250));
+      log.pauseOverlay=W.state.paused&&vis('#h-pause');
+      dispatchEvent(new KeyboardEvent('keydown',{key:'p'}));
+      await new Promise(r=>setTimeout(r,250));
+      log.pauseResumed=!W.state.paused&&!vis('#h-pause');
+      log.touchControls=document.querySelectorAll('.touch-controls button').length;
+      log.relationCap=window.WS_NPCS.choose({id:'lastri',choices:[{delta:99,reply:'tes'}]},0).relation;
+      log.voiceTypes=Object.keys(window.WS_AUDIO.voiceTypes||{}).length;
+      log.npcCount=W.hood.npcSpots.length;
+      log.assertions={
+        version:log.version==='7.0.0',
+        layout:log.layoutAudit.residentHouses===14&&log.layoutAudit.totalBuildings===16&&log.layoutAudit.overlaps.length===0&&log.layoutAudit.roadViolations.length===0&&log.layoutAudit.fieldOverlaps.length===0,
+        hudKitchen:log.hudKitchen.bottom&&log.hudKitchen.ingredients&&log.hudKitchen.recipe&&log.hudKitchen.orders&&!log.hudKitchen.compact,
+        hudOutside:!log.hudOutside.bottom&&!log.hudOutside.ingredients&&!log.hudOutside.recipe&&!log.hudOutside.orders&&log.hudOutside.compact,
+        hudShop:log.hudShop.shop&&!log.hudShop.bottom,
+        hudHome:log.hudHome.bottom&&log.hudHome.ingredients,
+        cooking:log.wrongRejected&&log.extraServeRejected&&log.served&&log.coinsGained>0&&log.burnt&&log.wokAfterTrash===0,
+        journey:log.modeOutside==='outside'&&log.nearShop&&log.buyPack&&log.stockGain===24&&log.carrying&&log.modeHome==='kitchen'&&log.cookAgainServed,
+        systems:log.invalidBuy&&log.autosaved&&log.loadSave&&log.pauseHolds&&log.pauseOverlay&&log.pauseResumed&&log.touchControls>=6&&log.relationCap<=12&&log.voiceTypes>=10&&log.npcCount===10
+      };
+      log.pass=Object.values(log.assertions).every(Boolean);
       log.chefHome={x:Math.round(W.chefPos.x*10)/10,z:Math.round(W.chefPos.z*10)/10};
       return log;
     });
   });
   console.log('PLAYTEST',JSON.stringify(extra));
   console.log('PLAYTEST-ERRORS',JSON.stringify(errors));
+  if(errors.length||!extra||!extra.pass)process.exitCode=1;
   await page.close();
 }
 await browser.close();
