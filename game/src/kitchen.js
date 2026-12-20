@@ -198,7 +198,10 @@ function build(scene){
   box(3.2,1.55,0.22,wallMat,-2.7,0.775,WZ);           // below window
   box(3.2,0.95,0.22,wallMat,-2.7,4.225,WZ);           // above window
   const sideL=box(0.22,4.7,11,wallMat2,-7,2.35,1.2);sideL.castShadow=false;
-  const sideR=box(0.22,4.7,11,wallMat2,7,2.35,1.2);sideR.castShadow=false;
+  // east wall with a real door opening z[2.05,3.15] y[0,2.3] (v5: exit to street)
+  const sideR1=box(0.22,4.7,6.35,wallMat2,7,2.35,-1.125);sideR1.castShadow=false;
+  const sideR2=box(0.22,4.7,3.55,wallMat2,7,2.35,4.925);sideR2.castShadow=false;
+  const lintel=box(0.22,2.4,1.1,wallMat2,7,3.5,2.6);lintel.castShadow=false;
   // wainscot wood strip + baseboard
   box(14,0.85,0.06,T.woodDark(6,1),0,0.425,WZ+0.14,scene,false);
   // ceiling beams

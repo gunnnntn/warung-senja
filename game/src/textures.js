@@ -170,6 +170,47 @@ function oilCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d'
   for(let i=0;i<500;i++){x.fillStyle='rgba(255,240,200,0.8)';x.beginPath();x.arc(r()*256,r()*256,0.8+r()*2.2,0,6.3);x.fill();}
   return c;}
 
+// ---- v5 neighborhood canvases (Indonesian housing + warung sembako) ----
+function asphaltCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  x.fillStyle='#3c3a38';x.fillRect(0,0,256,256);
+  speckle(x,r,256,256,5200,['#2c2a28','#4c4a46','#5c5850','#242220'],1.8);
+  blotch(x,r,256,256,36,['rgba(20,18,16,0.5)','rgba(120,110,96,0.35)'],0.14,0.34,10,54);
+  for(let i=0;i<12;i++){x.strokeStyle='rgba(18,16,14,0.55)';x.lineWidth=1;let px=r()*256,py=r()*256;
+    x.beginPath();x.moveTo(px,py);for(let s=0;s<5;s++){px+=(r()-0.5)*52;py+=(r()-0.5)*52;x.lineTo(px,py);}x.stroke();}
+  return c;}
+function pavingCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  const cols=['#9a8d7c','#8d8070','#a39885','#94876f'];
+  for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){x.fillStyle=cols[(tx*2+ty)%4];x.fillRect(tx*64,ty*64,64,64);
+    x.save();x.beginPath();x.rect(tx*64,ty*64,64,64);x.clip();
+    blotch(x,r,256,256,8,['#7a6e5c','#b0a28c','#6e6252'],0.12,0.28,6,24);
+    speckle(x,r,256,256,220,['#5f5546','#c0b29a'],1.8);x.restore();
+    x.strokeStyle='#574c3e';x.lineWidth=4;x.strokeRect(tx*64+1,ty*64+1,62,62);}
+  return c;}
+function bannerCanvas(){const r=rng(301),c=canvas(1024,192),x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,192);g.addColorStop(0,'#1e6a4a');g.addColorStop(1,'#14503a');
+  x.fillStyle=g;x.fillRect(0,0,1024,192);
+  x.fillStyle='#f4cf8e';x.fillRect(0,0,1024,12);x.fillRect(0,180,1024,12);
+  x.textAlign='center';x.fillStyle='#fff6da';
+  x.font='bold 74px Georgia,serif';x.fillText('WARUNG SEMBAKO',512,88);
+  x.font='bold 44px Georgia,serif';x.fillStyle='#ffd98a';
+  x.fillText('BU LASTRI  •  BERAS • GAS • GALON • KOPI',512,152);
+  speckle(x,r,1024,192,500,['rgba(0,0,0,0.25)','rgba(255,255,255,0.18)'],2);return c;}
+function batikCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  x.fillStyle='#6e3a2c';x.fillRect(0,0,256,256);
+  for(let row=0;row<4;row++)for(let col=0;col<4;col++){const px=col*64+32,py=row*64+32;
+    x.strokeStyle='#e8c898';x.lineWidth=3;x.beginPath();x.arc(px,py,20,0,6.3);x.stroke();
+    x.strokeStyle='#c98a5a';x.beginPath();x.arc(px,py,12,0,6.3);x.stroke();
+    x.fillStyle='#f0dcb0';x.beginPath();x.arc(px,py,4.5,0,6.3);x.fill();
+    x.fillStyle='rgba(232,200,152,0.8)';
+    [[-26,0],[26,0],[0,-26],[0,26]].forEach(o=>{x.beginPath();x.ellipse(px+o[0],py+o[1],7,3.6,Math.atan2(o[1],o[0]),0,6.3);x.fill();});}
+  speckle(x,r,256,256,800,['rgba(0,0,0,0.3)','rgba(255,240,210,0.25)'],1.5);return c;}
+function pastelCanvas(seed,base){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  x.fillStyle=base;x.fillRect(0,0,256,256);
+  blotch(x,r,256,256,80,['rgba(255,255,255,0.35)','rgba(120,96,70,0.28)','rgba(90,110,90,0.22)'],0.08,0.22,12,64);
+  speckle(x,r,256,256,3000,['rgba(90,70,50,0.35)','rgba(255,252,240,0.4)'],1.6);
+  for(let i=0;i<12;i++){x.globalAlpha=0.06+r()*0.09;x.fillStyle='#6e5a42';x.fillRect(r()*256,r()*70,2+r()*5,70+r()*160);}
+  x.globalAlpha=1;return c;}
+
 const cache={};
 function mat(key,makeCanvas,opts){
   opts=opts||{};
@@ -232,5 +273,10 @@ window.WS_TEX={
   poster:()=>mat('poster',posterCanvas,{nStr:0.7,rough:0.95}),
   oil:()=>mat('oil',()=>oilCanvas(219),{rx:2,ry:2,nStr:1.4,rough:0.08,metal:0.05,transparent:true,opacity:0.9,physical:true,clearcoat:1})
   ,wokIron:()=>mat('wokIron',()=>wokIronCanvas(221),{rx:3,ry:1,nStr:1.9,rough:0.46,metal:0.78,side:THREE.DoubleSide}),
+  asphalt:(rx,ry)=>mat('asphalt',()=>asphaltCanvas(303),{rx,ry,nStr:2.0,rough:0.97}),
+  paving:(rx,ry)=>mat('paving',()=>pavingCanvas(305),{rx,ry,nStr:2.2,rough:0.9}),
+  banner:()=>{const c=bannerCanvas();return new THREE.MeshStandardMaterial({map:tex(c),roughness:0.85,side:THREE.DoubleSide});},
+  batik:()=>mat('batik',()=>batikCanvas(307),{rx:2,ry:2,nStr:1.5,rough:0.97,side:THREE.DoubleSide}),
+  pastel:(seed,base,rx,ry)=>mat('pastel'+seed,()=>pastelCanvas(seed,base),{rx:rx||2,ry:ry||2,nStr:1.5,rough:0.96}),
 };
 })();

@@ -45,16 +45,28 @@ function init(callbacks){
   bottom.querySelectorAll('[data-heat]').forEach(b=>b.addEventListener('click',()=>cb.onHeat(+b.dataset.heat)));
   bottom.querySelector('#btn-serve').addEventListener('click',()=>cb.onServe());
   bottom.querySelector('#btn-trash').addEventListener('click',()=>cb.onTrash());
-  // ingredient buttons (bottom-left row)
+  // ingredient buttons (bottom-left row) with stock counts
   const ingRow=el('div','ing-row');
   window.WS_DATA.INGREDIENTS.forEach(ing=>{
-    const b=el('button','ing-btn',`<span class="key">${ing.key}</span> ${ing.name}`);
+    const b=el('button','ing-btn',`<span class="key">${ing.key}</span> ${ing.name} <span class="stock" data-stock="${ing.id}">×6</span>`);
     b.dataset.ing=ing.id;b.addEventListener('click',()=>cb.onIngredient(ing.id));
     ingRow.appendChild(b);});
   root.appendChild(ingRow);
+  // objective pill + interact prompt + shop panel (v5)
+  const objective=el('div','panel objective');objective.id='h-objective';root.appendChild(objective);
+  const prompt=el('div','panel prompt hidden');prompt.id='h-prompt';root.appendChild(prompt);
+  const shop=el('div','panel shop hidden');shop.id='h-shop';
+  shop.innerHTML=`<div class="shop-title">🏪 Warung Sembako Bu Lastri</div>
+    <div class="shop-sub">Klik bahan untuk beli (+3 stok), atau paket hemat:</div>`;
+  window.WS_DATA.INGREDIENTS.forEach(ing=>{
+    const b=el('button','shop-btn',`${ing.name} <span class="dim">+3</span> · 🪙<span data-price="${ing.id}"></span>`);
+    b.addEventListener('click',()=>cb.onBuy(ing.id));shop.appendChild(b);});
+  const pack=el('button','shop-btn pack','📦 Paket Semua Bahan +3 · 🪙18');
+  pack.addEventListener('click',()=>cb.onBuyPack());shop.appendChild(pack);
+  root.appendChild(shop);
   // controls hint
   const hint=el('div','panel hint',
-    `Klik mangkuk / tombol <b>1–8</b> bahan &nbsp;·&nbsp; <b>Q/W</b> api &nbsp;·&nbsp; tahan <b>Spasi</b> aduk &nbsp;·&nbsp; <b>Enter</b> sajikan &nbsp;·&nbsp; <b>B</b> bumbu spesial &nbsp;·&nbsp; <b>X</b> buang &nbsp;·&nbsp; <b>C</b> kamera TPP`);
+    `Klik mangkuk / <b>1–8</b> bahan &nbsp;·&nbsp; <b>Q/W</b> api &nbsp;·&nbsp; tahan <b>Spasi</b> aduk &nbsp;·&nbsp; <b>Enter</b> sajikan &nbsp;·&nbsp; <b>E</b> keluar / beli / pulang &nbsp;·&nbsp; <b>WASD</b> jalan di luar &nbsp;·&nbsp; <b>C</b> kamera TPP`);
   root.appendChild(hint);
   // toast
   const toast=el('div','toast');toast.id='h-toast';root.appendChild(toast);
@@ -71,13 +83,14 @@ function init(callbacks){
       <li>Capai target koin sebelum hari berakhir. Hari berikutnya: resep baru + upgrade dapur.</li>
     </ol>
     <p class="sub">Bonus: bumbu spesial (<b>B</b>) untuk tip ekstra · pesanan besar = bayaran dobel · combo berurutan menaikkan skor.</p>
+    <p class="sub">🧺 <b>Stok bahan berkurang</b> tiap masak. Kalau menipis, tekan <b>E</b> keluar rumah, menyeberang ke <b>Warung Sembako Bu Lastri</b>, beli bahan pakai koin, lalu pulang. Jalan di luar pakai <b>WASD</b>.</p>
     <button id="btn-start" class="big-btn">Mulai Masak ▶</button>
   </div>`;
   root.appendChild(tut);
   tut.querySelector('#btn-start').addEventListener('click',()=>cb.onStart());
   // day-end overlay
   const day=el('div','overlay hidden');day.id='h-dayend';root.appendChild(day);
-  els={top,orders,recipe,bottom,ingRow,toast,tut,day,
+  els={top,orders,recipe,bottom,ingRow,toast,tut,day,objective,prompt,shop,
     dayNum:top.querySelector('#h-day'),time:top.querySelector('#h-time'),
     coins:top.querySelector('#h-coins'),target:top.querySelector('#h-target'),
     score:top.querySelector('#h-score'),combo:top.querySelector('#h-combo'),
@@ -125,15 +138,28 @@ function update(st){
     const items=active.recipe.items.map(id=>{
       const ing=window.WS_DATA.ingredientById(id),done=st.wokItems.includes(id);
       return `<div class="chk ${done?'done':''}"><span class="box">${done?'✓':''}</span>
-        <span class="key">${ing.key}</span> ${ing.name}</div>`;}).join('');
+        <span class="key">${ing.key}</span> ${ing.name} <span class="dim">stok ${st.stock?st.stock[id]:'-'}</span></div>`;}).join('');
     els.recipe.innerHTML=`<div class="recipe-title">${active.customer.emoji} ${active.recipe.name}${active.big?' (Besar)':''}</div>${items}
       <div class="recipe-note">${st.wokItems.length}/${active.recipe.items.length} bahan di wajan</div>`;
   }else els.recipe.innerHTML='<div class="recipe-title">Tidak ada pesanan aktif</div><div class="recipe-note">Tunggu pelanggan datang…</div>';
-  // ingredient buttons state
+  // ingredient buttons state + stock counts
   els.ingRow.querySelectorAll('.ing-btn').forEach(b=>{
     const id=b.dataset.ing;
     b.classList.toggle('in-wok',st.wokItems.includes(id));
-    b.classList.toggle('needed',!!active&&active.recipe.items.includes(id)&&!st.wokItems.includes(id));});
+    b.classList.toggle('needed',!!active&&active.recipe.items.includes(id)&&!st.wokItems.includes(id));
+    const stockEl=b.querySelector('[data-stock]');
+    if(stockEl&&st.stock){const n=st.stock[id];
+      stockEl.textContent='×'+n;
+      stockEl.className='stock'+(n<=0?' out':n<=2?' low':'');}
+    b.classList.toggle('out-stock',!!st.stock&&st.stock[id]<=0);});
+  // objective / prompt / shop (v5)
+  if(els.objective){els.objective.textContent=st.objective||'';
+    els.objective.style.display=st.objective?'':'none';}
+  if(els.prompt){els.prompt.innerHTML=st.prompt||'';
+    els.prompt.classList.toggle('hidden',!st.prompt);}
+  if(els.shop){els.shop.classList.toggle('hidden',!st.nearShop);els.recipe.style.display=st.nearShop?'none':'';
+    if(st.prices)els.shop.querySelectorAll('[data-price]').forEach(sp=>{
+      sp.textContent=st.prices[sp.dataset.price];});}
   // cook meter: cook 0..130 mapped to %
   const pct=Math.min(100,st.cook/130*100);
   els.needle.style.left=pct+'%';

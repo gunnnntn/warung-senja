@@ -59,6 +59,26 @@ if(play){
         await new Promise(r=>setTimeout(r,1500));
         log.burnt=W.state.burnt;log.smokeLevel=Math.round((W.state.smokeLevel||0)*100)/100;
         W.trash();log.wokAfterTrash=W.state.wokItems.length;}
+      // v5 journey: stock down -> out -> buy -> stock up -> home
+      log.stockAfterCook={...W.state.stock};
+      const stockBefore=Object.values(W.state.stock).reduce((a,b)=>a+b,0);
+      const coinsBeforeBuy=W.state.coins;
+      W.state.coins+=40; // ensure modal for the test purchase
+      log.goOut=W.goOut();
+      for(let i=0;i<90&&W.state.mode!=='outside';i++)await new Promise(r=>setTimeout(r,500));
+      log.modeOutside=W.state.mode;
+      log.chefOutside={x:Math.round(W.chefPos.x*10)/10,z:Math.round(W.chefPos.z*10)/10};
+      W.goToShop();
+      for(let i=0;i<90&&!W.state.nearShop;i++)await new Promise(r=>setTimeout(r,500));
+      log.nearShop=W.state.nearShop;
+      log.buyPack=W.buyPack();
+      log.stockAfterBuy=Object.values(W.state.stock).reduce((a,b)=>a+b,0);
+      log.stockGain=log.stockAfterBuy-stockBefore;
+      log.carrying=W.state.carrying;
+      log.returnHome=W.returnHome();
+      for(let i=0;i<260&&W.state.mode!=='kitchen';i++)await new Promise(r=>setTimeout(r,500));
+      log.modeHome=W.state.mode;
+      log.chefHome={x:Math.round(W.chefPos.x*10)/10,z:Math.round(W.chefPos.z*10)/10};
       return log;
     });
   });

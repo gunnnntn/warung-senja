@@ -21,6 +21,24 @@ kalender dinding, berkas cahaya senja + debu melayang, kalibrasi cahaya
 depth-of-field, ikon piring hidangan + mood kesabaran di kartu pesanan,
 dan getaran kamera halus saat sajian SEMPURNA.
 
+## v5 — rumah dua lantai + warung sembako (2026-12-20)
+
+Koki sedikit dibesarkan. Rumah kita di-rework jadi **dua lantai** khas
+perumahan Indonesia (riset: fasad plester pastel, atap genteng pelana,
+teras + pagar besi/bata, jendela kaca nako, balkon lantai 2 pagar besi,
+tandon air toren, antena TV, jemuran, tanaman pot, tangga luar, jalan
+paving/aspal gang, tiang listrik + kabel, lampu jalan). Pintu rumah bisa
+dibuka (animasi + suara), koki jalan keluar menyeberang jalan ke **warung
+sembako** di seberang — bentuknya dibedakan: satu lantai lebar, etalase
+kaca jajanan/sachet, rak mie/bumbu/minyak/gula, rentengan kopi/sampo,
+karung + kotak kaca beras berstiker harga, galon berjajar, gas LPG 3 kg
+hijau, kulkas showcase, timbangan, toples permen, banner, bangku, lampu
+terang, dan karakter pemilik (Bu Lastri, batik + hijab) yang melayani dan
+menyerahkan kantong belanja. **Stok bahan berkurang** tiap masak; beli
+bahan pakai koin (per bahan +3, atau paket semua +3), stok terisi, pulang
+masuk dapur lanjut masak. HUD stok + interaksi `E` + penanda tujuan;
+kamera TPP di luar (jalan `WASD`), kamera masak di dapur, `C` tetap.
+
 ## Cara main
 
 1. **Baca pesanan** pelanggan di kiri (nama, resep, bar kesabaran).
@@ -53,6 +71,8 @@ dan getaran kamera halus saat sajian SEMPURNA.
 | Buang masakan | tombol Buang | `X` |
 | Bumbu spesial | klik toples bumbu | `B` |
 | Pilih pesanan | klik kartu pesanan | — |
+| Keluar / beli paket / pulang | — | `E` |
+| Jalan di luar rumah | — | `WASD` / panah |
 
 ## Menjalankan
 
@@ -68,6 +88,7 @@ Pose screenshot deterministik: `index.html?shot=1` … `?shot=5`.
 - `game/src/ingredients.js` — mangkuk bahan, botol kecap, bumbu, potongan wajan
 - `game/src/orders.js` — resep, bahan, pelanggan
 - `game/src/audio.js` — suara prosedural WebAudio (desis, lonceng, koin…)
+- `game/src/neighborhood.js` — rumah dua lantai, jalan gang, warung sembako
 - `game/src/hud.js` — HUD: pesanan, checklist, meter kematangan
 - `game/src/main.js` — renderer, game loop, input, pose `?shot=`
 - `game/vendor/three.min.js` — three.js (library)

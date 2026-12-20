@@ -54,5 +54,8 @@ window.WS_AUDIO={
   leave(){tone(523,0.18,'triangle',0.12,392);tone(392,0.28,'triangle',0.12,311,0.16);},
   dayEnd(){[523,659,784,1047].forEach((f,i)=>tone(f,0.5,'triangle',0.15,null,i*0.14));},
   stir(){noiseHit(0.16,1500,0.10);},
+  door(){tone(180,0.5,'sawtooth',0.05,320);noiseHit(0.3,900,0.08);tone(120,0.18,'triangle',0.12,80,0.42);},
+  step(){noiseHit(0.07,700,0.10,'lowpass');},
+  buy(){tone(1047,0.12,'triangle',0.14);tone(1319,0.14,'triangle',0.14,null,0.09);tone(1568,0.3,'sine',0.13,null,0.18);noiseHit(0.18,2600,0.10,'highpass');},
 };
 })();

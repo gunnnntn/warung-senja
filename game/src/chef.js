@@ -57,15 +57,20 @@ function buildHand(side){
   return hand;
 }
 
-function build(scene){
+function build(scene,opts){
+  opts=opts||{};
   const root=new THREE.Group();
-  root.position.set(2.08,0,1.30);root.rotation.y=0.58;root.scale.setScalar(1.09);
+  root.position.set(opts.x!==undefined?opts.x:2.02,0,opts.z!==undefined?opts.z:1.38);
+  root.rotation.y=opts.rotY!==undefined?opts.rotY:0.58;
+  root.scale.setScalar(opts.scale||1.18); // v5: slightly bigger, reads more real
+  const myShirt=opts.batik?T.batik():shirtMat;
   scene.add(root);
   const body=new THREE.Group();root.add(body); // breathing/lean
 
   // ---- legs + shoes (stance, slight A) ----
+  const hipsArr=[];
   [-1,1].forEach(side=>{
-    const hip=new THREE.Group();hip.position.set(side*0.11,0.94,0);body.add(hip);
+    const hip=new THREE.Group();hipsArr.push(hip);hip.position.set(side*0.11,0.94,0);body.add(hip);
     const thigh=tapered(0.105,0.078,0.46,pantsMat,hip);
     hip.rotation.z=side*0.055;hip.rotation.x=side>0?0.05:-0.03;
     const knee=mesh(new THREE.SphereGeometry(0.076,16,12),pantsMat,0,-0.46,0,hip);
@@ -85,10 +90,10 @@ function build(scene){
   // ---- torso: lathe profile waist->chest->shoulders, shirt cloth ----
   const prof=[[0.001,0.90],[0.185,0.92],[0.20,1.0],[0.178,1.10],[0.20,1.22],[0.228,1.33],[0.215,1.42],[0.15,1.485],[0.075,1.52]]
     .map(p=>new THREE.Vector2(p[0],p[1]));
-  const torso=mesh(new THREE.LatheGeometry(prof,32),shirtMat,0,0,0,body);
+  const torso=mesh(new THREE.LatheGeometry(prof,32),myShirt,0,0,0,body);
   torso.scale.set(1.06,1,0.8);
   // collar
-  const collar=mesh(new THREE.TorusGeometry(0.085,0.028,12,24),shirtMat,0,1.50,-0.01,body);
+  const collar=mesh(new THREE.TorusGeometry(0.085,0.028,12,24),myShirt,0,1.50,-0.01,body);
   collar.rotation.x=Math.PI/2-0.25;collar.scale.set(1.1,0.9,1);
   // apron: bent plane chest->knees + bib + straps + pocket
   const apronGeo=new THREE.PlaneGeometry(0.44,0.86,14,16);
@@ -99,18 +104,19 @@ function build(scene){
     const folds=Math.sin(px*42+py*3)*0.008*(0.35+(0.43-py));
     ap.setZ(v,wrap-belly+folds);}
   apronGeo.computeVertexNormals();
-  const apron=mesh(apronGeo,apronMat,0,0.97,-0.205,body);
+  const apron=mesh(apronGeo,apronMat,0,0.97,-0.205,body);const apronParts=[apron];
   apron.rotation.x=0.06;
   const bibGeo=new THREE.PlaneGeometry(0.30,0.30,10,8),bp=bibGeo.attributes.position;
   for(let v=0;v<bp.count;v++){const px=bp.getX(v);bp.setZ(v,Math.pow(Math.abs(px)/0.15,2)*0.06);}
   bibGeo.computeVertexNormals();
-  mesh(bibGeo,apronMat,0,1.33,-0.20,body);
+  apronParts.push(mesh(bibGeo,apronMat,0,1.33,-0.20,body));
   [-1,1].forEach(side=>{
-    const strap=mesh(new THREE.CylinderGeometry(0.022,0.022,0.34,10),apronMat,side*0.13,1.46,-0.10,body);
+    const strap=mesh(new THREE.CylinderGeometry(0.022,0.022,0.34,10),apronMat,side*0.13,1.46,-0.10,body);apronParts.push(strap);
     strap.rotation.x=0.85;strap.rotation.z=side*0.18;});
-  const tie=mesh(new THREE.TorusGeometry(0.20,0.024,10,28),apronMat,0,1.08,0,body);
+  const tie=mesh(new THREE.TorusGeometry(0.20,0.024,10,28),apronMat,0,1.08,0,body);apronParts.push(tie);
   tie.rotation.x=Math.PI/2;tie.scale.set(1.08,0.82,1);
-  const pocket=mesh(new THREE.PlaneGeometry(0.20,0.15,8,6),apronMat,0.02,0.78,-0.245,body);
+  const pocket=mesh(new THREE.PlaneGeometry(0.20,0.15,8,6),apronMat,0.02,0.78,-0.245,body);apronParts.push(pocket);
+  if(opts.noApron)apronParts.forEach(m=>m.visible=false);
   pocket.rotation.x=0.05;
 
   // ---- neck + head with face ----
@@ -153,16 +159,26 @@ function build(scene){
   band.rotation.x=Math.PI/2-0.38;band.scale.set(0.96,1,1);
   const knot=mesh(new THREE.SphereGeometry(0.032,14,10),apronMat,0.10,0.13,0.10,head);
   knot.scale.set(1.3,0.7,0.8);knot.rotation.z=-0.5;
+  if(opts.hijab){ // warung owner: smooth headscarf drape over hair/bun/band
+    hair.visible=false;fringe.visible=false;bun.visible=false;band.visible=false;knot.visible=false;
+    const scarfMat=T.pastel(401,'#7d9a8a',2,2);
+    const drape=mesh(new THREE.SphereGeometry(0.168,32,24),scarfMat,0,0.035,0.03,head);
+    drape.scale.set(0.98,1.12,1.04);
+    const faceCut=mesh(new THREE.SphereGeometry(0.15,28,20),skin,0,-0.02,-0.045,head);
+    faceCut.scale.set(0.9,1.05,0.95);
+    const shoulderDrape=mesh(new THREE.CylinderGeometry(0.17,0.30,0.34,24,1,true),scarfMat,0,-0.24,0.02,head);
+    shoulderDrape.scale.set(1.05,1,0.9);
+  }
 
   // ---- arms with 2-bone IK ----
   const L1=0.34,L2=0.36;
   function buildArm(side){
     const shoulderPos=new THREE.Vector3(side*0.255,1.425,-0.01);
-    const cap=mesh(new THREE.SphereGeometry(0.095,20,16),shirtMat,shoulderPos.x,shoulderPos.y,shoulderPos.z,body);
+    const cap=mesh(new THREE.SphereGeometry(0.095,20,16),myShirt,shoulderPos.x,shoulderPos.y,shoulderPos.z,body);
     cap.scale.set(1,1.1,1);
     const upper=new THREE.Group();upper.position.copy(shoulderPos);body.add(upper);
     // sleeve (shirt) over upper arm top, skin below
-    const sleeve=tapered(0.088,0.074,0.20,shirtMat,upper);
+    const sleeve=tapered(0.088,0.074,0.20,myShirt,upper);
     const cuff=mesh(new THREE.TorusGeometry(0.073,0.02,10,20),apronMat,0,-0.20,0,upper);
     cuff.rotation.x=Math.PI/2;
     const upperSkin=new THREE.Group();upperSkin.position.y=-0.16;upper.add(upperSkin);
@@ -202,7 +218,7 @@ function build(scene){
   sNeck.rotation.z=-1.05;sNeck.rotation.y=0.3;
   const sGrip=mesh(new THREE.CylinderGeometry(0.03,0.034,0.34,14),T.wood(1,1),0.35,0.13,0.12,spatula);
   sGrip.rotation.z=-1.05;sGrip.rotation.y=0.3;
-  spatula.position.set(1.72,1.58,0.02);
+  spatula.position.set(1.72,1.58,0.02);if(opts.noSpatula)spatula.visible=false;
   const WOK=new THREE.Vector3(1.72,1.58,0.02);
   function spatulaGripWorld(angle){
     // grip end of handle, orbiting with stir angle around wok centre
@@ -220,6 +236,44 @@ function build(scene){
   const lerpV=(a,b,f)=>a.clone().lerp(b,f);
 
   function update(t,dt,S){
+    // ---- walking outside (v5): leg swing, arm swing, upright head ----
+    if(S.mode==='walk'||S.mode==='outside'){
+      const moving=!!S.moving,ph=t*7.2,amp=moving?0.55:0;
+      body.position.y=moving?Math.abs(Math.sin(ph))*0.045:Math.sin(t*1.7)*0.008;
+      body.rotation.x=moving?0.07:0.02;body.rotation.y=moving?Math.sin(ph)*0.06:Math.sin(t*0.6)*0.03;
+      head.rotation.x=0.06;head.rotation.y=Math.sin(t*0.5)*0.12;
+      hipsArr[0].rotation.x=moving?Math.sin(ph)*amp:-0.03;
+      hipsArr[1].rotation.x=moving?Math.sin(ph+Math.PI)*amp:0.05;
+      spatula.visible=false;
+      root.updateMatrixWorld(true);
+      const swing=moving?Math.sin(ph)*0.30:0;
+      const carry=S.carrying?0.35:0;
+      const localR=new THREE.Vector3(0.36,0.92+carry*0.4,-swing-carry);
+      const localL=new THREE.Vector3(-0.36,0.92,swing);
+      solveArm(armR,localR);solveArm(armL,localL);
+      armR.hand.rotation.set(0.6,0,-0.4);armL.hand.rotation.set(0.6,0,0.4);
+      return;
+    }
+    // ---- warung owner idle / serving (v5) ----
+    if(S.mode==='owner'){
+      body.position.y=Math.sin(t*1.5)*0.008;
+      body.rotation.x=0.03;body.rotation.y=Math.sin(t*0.5)*0.05;
+      head.rotation.x=0.10;head.rotation.y=Math.sin(t*0.4)*0.18;
+      hipsArr[0].rotation.x=-0.03;hipsArr[1].rotation.x=0.05;
+      spatula.visible=false;
+      if(action)action.t+=dt;
+      const serving=action&&action.name==='serve'&&action.t<action.dur;
+      if(action&&action.t>=action.dur)action=null;
+      const f=serving?Math.sin(Math.min(1,action.t/action.dur)*Math.PI):0;
+      root.updateMatrixWorld(true);
+      // hands rest on etalase, reach forward handing the bag when serving
+      solveArm(armR,new THREE.Vector3(0.30,1.02,-0.34-f*0.38));
+      solveArm(armL,new THREE.Vector3(-0.30,1.02,-0.34-f*0.30));
+      armR.hand.rotation.set(0.8,0,-0.4);armL.hand.rotation.set(0.8,0,0.4);
+      return;
+    }
+    spatula.visible=true;
+    hipsArr[0].rotation.x=-0.03;hipsArr[1].rotation.x=0.05;
     // breathing + lean toward wok while cooking
     const breathe=Math.sin(t*1.7)*0.008;
     body.position.y=breathe;
