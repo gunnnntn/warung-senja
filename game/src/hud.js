@@ -54,7 +54,7 @@ function init(callbacks){
   root.appendChild(ingRow);
   // controls hint
   const hint=el('div','panel hint',
-    `Klik mangkuk / tombol <b>1–8</b> bahan &nbsp;·&nbsp; <b>Q/W</b> api &nbsp;·&nbsp; tahan <b>Spasi</b> aduk &nbsp;·&nbsp; <b>Enter</b> sajikan &nbsp;·&nbsp; <b>B</b> bumbu spesial &nbsp;·&nbsp; <b>X</b> buang`);
+    `Klik mangkuk / tombol <b>1–8</b> bahan &nbsp;·&nbsp; <b>Q/W</b> api &nbsp;·&nbsp; tahan <b>Spasi</b> aduk &nbsp;·&nbsp; <b>Enter</b> sajikan &nbsp;·&nbsp; <b>B</b> bumbu spesial &nbsp;·&nbsp; <b>X</b> buang &nbsp;·&nbsp; <b>C</b> kamera TPP`);
   root.appendChild(hint);
   // toast
   const toast=el('div','toast');toast.id='h-toast';root.appendChild(toast);

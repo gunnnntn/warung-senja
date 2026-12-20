@@ -19,8 +19,8 @@
   .dof.bottom{bottom:0;background:linear-gradient(0deg,rgba(16,8,3,.46),transparent)}
   #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
   #hud button{pointer-events:auto;cursor:pointer;font-family:inherit}
-  .panel{background:linear-gradient(160deg,rgba(46,28,16,.78),rgba(22,13,8,.78));border:1px solid rgba(244,207,142,.38);
-    border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.45);backdrop-filter:blur(3px)}
+  .panel{background:linear-gradient(165deg,rgba(54,34,19,.82),rgba(24,14,8,.82));border:1px solid rgba(244,207,142,.42);
+    border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,233,189,.16);backdrop-filter:blur(4px)}
   .dim{opacity:.65;font-size:.86em}
   .key{display:inline-block;background:rgba(246,234,210,.16);border:1px solid rgba(246,234,210,.45);
     border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:.82em;font-weight:bold}
@@ -34,7 +34,7 @@
   .combo.hot{color:#ffb45e;transform:scale(1.12)}
   /* orders */
   .orders{position:absolute;top:74px;left:14px;display:flex;flex-direction:column;gap:10px;width:248px}
-  .order-card{padding:10px 13px;pointer-events:auto;cursor:pointer;transition:transform .15s,border-color .15s}
+  .order-card{padding:11px 14px;border-radius:14px;pointer-events:auto;cursor:pointer;transition:transform .15s,border-color .15s}
   .order-card:hover{transform:translateX(3px)}
   .order-card.active{border-color:#f4cf8e;background:rgba(52,32,16,.85);
     box-shadow:0 0 0 1px rgba(244,207,142,.5),0 8px 24px rgba(0,0,0,.5)}
@@ -150,6 +150,7 @@
 <script src="src/orders.js"></script>
 <script src="src/kitchen.js"></script>
 <script src="src/ingredients.js"></script>
+<script src="src/chef.js"></script>
 <script src="src/hud.js"></script>
 <script src="src/main.js"></script>
 </body>

@@ -118,27 +118,34 @@ function buildOutside(scene){
     const sp=new THREE.Sprite(sm);sp.position.set(s[0]+1.2,1.3,s[1]+1.4);sp.scale.set(2.4,2.4,1);scene.add(sp);});
 }
 
-function flameRing(radius,count,scale){
+// Gas flames live UNDER the wok: geometry height is hard-capped (maxH) so even at
+// full heat (shader scale tops out at 1.0) tips stay below the wok wall curve and
+// can never poke through the wok or the food. depthTest stays ON so the wok body
+// occludes flames behind it; depthWrite off + renderOrder keeps additive sorting sane.
+function flameRing(radius,count,scale,maxH,tilt){
   const group=new THREE.Group();
-  const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+  const mat=new THREE.ShaderMaterial({transparent:true,depthTest:true,depthWrite:false,
+    blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
     uniforms:{uTime:{value:0},uHeat:{value:0.6}},
     vertexShader:`varying vec2 vUv;varying float vY;uniform float uTime;uniform float uHeat;
       void main(){vUv=uv;vec3 p=position;float sway=sin(uTime*11.0+position.x*40.0+position.z*31.0)*0.16*uv.y;
-      p.x+=sway*0.14;p.z+=cos(uTime*9.0+position.x*30.0)*0.03*uv.y;
-      p.y*=0.55+uHeat*0.85;vY=uv.y;
+      p.x+=sway*0.05;p.z+=cos(uTime*9.0+position.x*30.0)*0.02*uv.y;
+      p.y*=0.42+uHeat*0.58;vY=uv.y;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
     fragmentShader:`varying vec2 vUv;varying float vY;uniform float uHeat;
-      void main(){float a=(1.0-vY)*(0.55+0.45*uHeat);
-        vec3 col=mix(vec3(0.25,0.55,1.0),vec3(0.55,0.85,1.0),vY);
-        col=mix(col,vec3(1.0,0.55,0.18),smoothstep(0.75,1.0,vY)*0.35);
-        gl_FragColor=vec4(col*1.9,a*0.85);}`});
-  const geo=new THREE.ConeGeometry(0.055*scale,0.34*scale,7,3,true);
-  geo.translate(0,0.17*scale,0);
+      void main(){float a=pow(1.0-vY,1.35)*(0.5+0.5*uHeat);
+        vec3 col=mix(vec3(0.16,0.42,1.0),vec3(0.45,0.78,1.0),vY);
+        col=mix(col,vec3(0.75,0.88,1.0),smoothstep(0.55,0.0,vY)*0.3);
+        col=mix(col,vec3(1.0,0.55,0.18),smoothstep(0.82,1.0,vY)*0.3);
+        gl_FragColor=vec4(col*1.35,a*0.78);}`});
+  const geo=new THREE.ConeGeometry(0.048*scale,maxH,7,3,true);
+  geo.translate(0,maxH/2,0);
   for(let i=0;i<count;i++){
     const a=i/count*Math.PI*2;
     const cone=new THREE.Mesh(geo,mat);
     cone.position.set(Math.cos(a)*radius,0,Math.sin(a)*radius);
-    cone.rotation.z=Math.cos(a)*0.32;cone.rotation.x=-Math.sin(a)*0.32;
+    cone.rotation.z=Math.cos(a)*tilt;cone.rotation.x=-Math.sin(a)*tilt;
+    cone.renderOrder=2;
     group.add(cone);
   }
   group.userData.mat=mat;
@@ -149,8 +156,8 @@ function steamSystem(scene,count,origin,spread,riseH,tint){
   const tex=T.tex(T.softCircle());tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
   const parts=[];const r=T.rng(count*7+3);
   for(let i=0;i<count;i++){
-    const sm=new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,color:tint||0xf4ede2});
-    const sp=new THREE.Sprite(sm);scene.add(sp);
+    const sm=new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0,depthTest:true,depthWrite:false,color:tint||0xf4ede2});
+    const sp=new THREE.Sprite(sm);sp.renderOrder=6;scene.add(sp);
     parts.push({sp,phase:r(),speed:0.11+r()*0.12,ox:(r()-0.5)*spread,oz:(r()-0.5)*spread,sway:r()*6.28,size:0.42+r()*0.55,layer:i%3});
   }
   return {update(t,level){
@@ -160,7 +167,7 @@ function steamSystem(scene,count,origin,spread,riseH,tint){
         origin.y+life*riseH,origin.z+p.oz+Math.cos(t*1.1+p.sway)*0.05*life);
       const s=p.size*(0.5+life*1.9);p.sp.scale.set(s,s*(0.82+p.layer*0.14),1);
       p.sp.material.rotation=Math.sin(t*0.4+p.sway)*0.6+life*1.4;
-      p.sp.material.opacity=level*Math.sin(life*Math.PI)*(0.22+p.layer*0.09);
+      p.sp.material.opacity=level*Math.sin(life*Math.PI)*(0.15+p.layer*0.06);
     });}};
 }
 
@@ -276,33 +283,51 @@ function build(scene){
   cyl(0.3,0.34,0.07,burnerMat,2.62,1.28,-0.42);
   // grate bars
   for(let i=0;i<4;i++){const b=box(0.85,0.035,0.07,burnerMat,1.72,1.33,0.02);b.rotation.y=i*Math.PI/4;}
-  refs.flameMain=flameRing(0.33,16,1);refs.flameMain.position.set(1.72,1.31,0.02);scene.add(refs.flameMain);
-  refs.flameMain2=flameRing(0.19,10,0.7);refs.flameMain2.position.set(1.72,1.31,0.02);scene.add(refs.flameMain2);
-  refs.flamePot=flameRing(0.22,12,0.8);refs.flamePot.position.set(2.62,1.31,-0.42);scene.add(refs.flamePot);
+  // burner caps the flames emerge from
+  cyl(0.40,0.44,0.045,burnerMat,1.72,1.325,0.02,scene,28);
+  cyl(0.16,0.19,0.05,burnerMat,1.72,1.33,0.02,scene,20);
+  cyl(0.28,0.31,0.045,burnerMat,2.62,1.325,-0.42,scene,24);
+  // Flame heights capped against the wok lathe curve (wok base y1.34, rim y1.64,
+  // food y1.545): outer ring tips reach ~y1.46 at r0.46 (wall there ~y1.58),
+  // inner/core tips stay below the wall above them. Full heat cannot exceed this.
+  refs.flameMain=flameRing(0.38,20,1,0.165,0.52);refs.flameMain.position.set(1.72,1.315,0.02);scene.add(refs.flameMain);
+  refs.flameMain2=flameRing(0.24,14,0.75,0.085,0.38);refs.flameMain2.position.set(1.72,1.315,0.02);scene.add(refs.flameMain2);
+  refs.flamePot=flameRing(0.30,14,0.8,0.10,0.45);refs.flamePot.position.set(2.62,1.315,-0.42);scene.add(refs.flamePot);
   refs.flameLight=new THREE.PointLight(0x5a8cff,0.0,4.5,1.8);refs.flameLight.position.set(1.72,1.5,0.15);scene.add(refs.flameLight);
   refs.wokLight=new THREE.PointLight(0xff9a4e,0.0,3.5,1.8);refs.wokLight.position.set(1.72,1.75,0.35);scene.add(refs.wokLight);
 
   // wok (lathe)
   const wokPts=[];for(let i=0;i<=10;i++){const a=i/10;wokPts.push(new THREE.Vector2(0.06+Math.sin(a*1.25)*0.52,Math.pow(a,1.6)*0.30));}
-  const wok=new THREE.Mesh(new THREE.LatheGeometry(wokPts,36),T.iron());
+  const wok=new THREE.Mesh(new THREE.LatheGeometry(wokPts,40),T.wokIron());
   wok.position.set(1.72,1.34,0.02);wok.castShadow=true;wok.receiveShadow=true;scene.add(wok);
   refs.wok=wok;wok.userData.isWok=true;
-  [-1,1].forEach(s=>{const h=new THREE.Mesh(new THREE.TorusGeometry(0.13,0.028,10,20),T.iron());
+  [-1,1].forEach(s=>{const h=new THREE.Mesh(new THREE.TorusGeometry(0.13,0.028,10,20),T.wokIron());
     h.position.set(1.72+s*0.56,1.60,0.02);h.rotation.y=Math.PI/2;h.castShadow=true;scene.add(h);});
+  // long wooden wok handle angling toward the cook (iron neck + wood grip)
+  const neck=cyl(0.035,0.045,0.34,T.wokIron(),2.42,1.66,0.30,scene,12);
+  neck.rotation.z=1.12;neck.rotation.y=-0.42;
+  const grip=cyl(0.042,0.05,0.48,T.wood(1,1),2.66,1.74,0.41,scene,14);
+  grip.rotation.z=1.12;grip.rotation.y=-0.42;
   const foodDisc=new THREE.Mesh(new THREE.CircleGeometry(0.46,28),T.wokFood(71));
   foodDisc.rotation.x=-Math.PI/2;foodDisc.position.set(1.72,1.545,0.02);foodDisc.receiveShadow=true;scene.add(foodDisc);
   refs.wokFood=foodDisc;foodDisc.userData.isWok=true;
   const oilDisc=new THREE.Mesh(new THREE.CircleGeometry(0.45,30),T.oil());
   oilDisc.rotation.x=-Math.PI/2;oilDisc.position.set(1.72,1.552,0.02);scene.add(oilDisc);
-  refs.oilDisc=oilDisc;
-  refs.flameCore=flameRing(0.16,12,0.55);refs.flameCore.position.set(1.72,1.31,0.02);scene.add(refs.flameCore);
+  refs.oilDisc=oilDisc;oilDisc.renderOrder=1;oilDisc.material.depthWrite=false;
+  const sauceDisc=new THREE.Mesh(new THREE.CircleGeometry(0.43,30),
+    new THREE.MeshPhysicalMaterial({color:0x341a0a,roughness:0.1,clearcoat:1,clearcoatRoughness:0.18,
+      transparent:true,opacity:0.82,depthWrite:false}));
+  sauceDisc.rotation.x=-Math.PI/2;sauceDisc.position.set(1.72,1.558,0.02);
+  sauceDisc.renderOrder=1;sauceDisc.visible=false;scene.add(sauceDisc);
+  refs.sauceDisc=sauceDisc;
+  refs.flameCore=flameRing(0.13,10,0.55,0.045,0.25);refs.flameCore.position.set(1.72,1.315,0.02);scene.add(refs.flameCore);
   // oil splatter particles (burst while stirring / on ingredient add via update)
   const splatN=90,splatGeo=new THREE.BufferGeometry(),splatPos=new Float32Array(splatN*3),splatVel=[];
   for(let i=0;i<splatN;i++){splatPos[i*3+1]=-10;splatVel.push({x:0,y:0,z:0,life:0});}
   splatGeo.setAttribute('position',new THREE.BufferAttribute(splatPos,3));
   const splat=new THREE.Points(splatGeo,new THREE.PointsMaterial({color:0xffd98a,size:0.045,transparent:true,opacity:0.95,
     depthWrite:false,blending:THREE.AdditiveBlending,map:sheenTex}));
-  scene.add(splat);refs.splat={points:splat,pos:splatPos,vel:splatVel,geo:splatGeo,acc:0};
+  splat.renderOrder=5;scene.add(splat);refs.splat={points:splat,pos:splatPos,vel:splatVel,geo:splatGeo,acc:0};
   refs.chunks=new THREE.Group();refs.chunks.position.set(1.72,1.56,0.02);scene.add(refs.chunks);
   // spatula resting in wok (animated while stirring)
   const spatula=new THREE.Group();spatula.position.set(1.72,1.56,0.02);scene.add(spatula);

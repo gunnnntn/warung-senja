@@ -153,6 +153,14 @@ function posterCanvas(){const r=rng(88),c=canvas(256,340),x=c.getContext('2d');
     if(n===20){x.strokeStyle='#a83c2a';x.lineWidth=3;x.beginPath();x.arc(30+col*33,122+row*40-7,15,0,6.3);x.stroke();}
     x.fillStyle=n%7===0?'#a83c2a':'#4a3420';x.fillText(String(n++),30+col*33,122+row*40);}
   x.fillStyle='#37503f';x.font='italic 17px Georgia,serif';x.fillText('masak enak, hati senang',128,322);return c;}
+function wokIronCanvas(seed){const r=rng(seed),c=canvas(512,256),x=c.getContext('2d');
+  x.fillStyle='#2b2724';x.fillRect(0,0,512,256);
+  // uneven seasoning: dark polymerised patches, brown worn spots, blue heat tint
+  blotch(x,r,512,256,120,['#1d1a17','#3a332c','#4a3a2a','#2e3644','#574434'],0.16,0.42,12,80);
+  for(let i=0;i<130;i++){x.strokeStyle=r()>0.5?'rgba(200,190,175,0.14)':'rgba(0,0,0,0.4)';x.lineWidth=0.7+r()*1.4;
+    x.beginPath();const px=r()*512,py=r()*256;x.moveTo(px,py);
+    x.quadraticCurveTo(px+(r()-0.5)*90,py+(r()-0.5)*30,px+(r()-0.5)*150,py+(r()-0.5)*44);x.stroke();}
+  speckle(x,r,512,256,2600,['#15120f','#6a5a44','#8a7a5e'],1.8);return c;}
 function oilCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
   x.fillStyle='#6e4a22';x.fillRect(0,0,256,256);
   for(let i=0;i<120;i++){const px=r()*256,py=r()*256,rad=6+r()*34;
@@ -167,7 +175,7 @@ function mat(key,makeCanvas,opts){
   opts=opts||{};
   if(!cache[key]){const c=makeCanvas();cache[key]={c,n:normalFrom(c,opts.nStr||1.8)};}
   const e=cache[key],rx=opts.rx||1,ry=opts.ry||1;
-  const m=new THREE.MeshStandardMaterial({
+  const params={
     map:tex(e.c,rx,ry),normalMap:tex(e.n,rx,ry,false),
     normalScale:new THREE.Vector2(opts.nScale||0.7,opts.nScale||0.7),
     roughnessMap:tex(ROUGH,rx,ry,false),
@@ -176,8 +184,10 @@ function mat(key,makeCanvas,opts){
     color:opts.color||0xffffff,
     emissive:opts.emissive||0x000000,emissiveIntensity:opts.emissiveI||0,
     transparent:!!opts.transparent,opacity:opts.opacity!==undefined?opts.opacity:1,
-    side:opts.side||THREE.FrontSide,flatShading:!!opts.flat});
-  return m;
+    side:opts.side||THREE.FrontSide,flatShading:!!opts.flat};
+  if(opts.physical){params.clearcoat=opts.clearcoat||0.55;params.clearcoatRoughness=0.32;
+    return new THREE.MeshPhysicalMaterial(params);}
+  return new THREE.MeshStandardMaterial(params);
 }
 window.WS_TEX={
   rng,tex,normalFrom,mat,softCircle,cloudCanvas,labelCanvas,
@@ -200,12 +210,12 @@ window.WS_TEX={
   mountain:(rx,ry)=>mat('mount',()=>mountainCanvas(53),{rx,ry,nStr:2.4,rough:1,flat:true}),
   rice:()=>mat('rice',()=>foodCanvas(59,'#e9e2d0',['#f6f0dd','#ddd2b8','#efe6cc','#d5c6a4'],900),{rx:2,ry:2,nStr:2.0,rough:0.9}),
   noodle:()=>mat('noodle',()=>foodCanvas(61,'#c9a24e',['#e0bc66','#b98f3e','#ecd084','#a87f34'],700),{rx:2,ry:2,nStr:2.0,rough:0.75}),
-  wokFood:(seed)=>mat('wokfood'+seed,()=>foodCanvas(seed,'#8a5a30',['#a8743c','#6e4522','#c08a48','#7d5a2e','#96502e'],800),{rx:2,ry:2,nStr:2.2,rough:0.55}),
+  wokFood:(seed)=>mat('wokfood'+seed,()=>foodCanvas(seed,'#8a5a30',['#a8743c','#6e4522','#c08a48','#7d5a2e','#96502e'],1100),{rx:2,ry:2,nStr:2.2,rough:0.36,physical:true,clearcoat:0.7}),
   label:(text,bg,fg)=>{const c=labelCanvas(text,bg,fg);return new THREE.MeshStandardMaterial({map:tex(c),roughness:0.85});},
   // v2 food + kitchen detail materials
-  chicken:()=>mat('chicken',()=>chickenCanvas(201),{rx:1,ry:1,nStr:2.0,rough:0.52}),
-  chiliSkin:()=>mat('chiliSkin',()=>glossyCanvas(203,'#9c2f20','#c85438','#6e1e14'),{nStr:1.2,rough:0.28}),
-  tomatoSkin:()=>mat('tomatoSkin',()=>glossyCanvas(205,'#a83a26','#cf6242','#77281a'),{nStr:1.0,rough:0.24}),
+  chicken:()=>mat('chicken',()=>chickenCanvas(201),{rx:1,ry:1,nStr:2.0,rough:0.4,physical:true,clearcoat:0.5}),
+  chiliSkin:()=>mat('chiliSkin',()=>glossyCanvas(203,'#9c2f20','#c85438','#6e1e14'),{nStr:1.2,rough:0.22,physical:true,clearcoat:0.8}),
+  tomatoSkin:()=>mat('tomatoSkin',()=>glossyCanvas(205,'#a83a26','#cf6242','#77281a'),{nStr:1.0,rough:0.2,physical:true,clearcoat:0.8}),
   shallotSkin:()=>mat('shallotSkin',()=>glossyCanvas(207,'#8a5a7c','#b08aa4','#5f3c54'),{nStr:1.6,rough:0.38}),
   eggShell:()=>mat('eggShell',()=>glossyCanvas(209,'#e6d2ac','#f4e8cc','#c9ae82'),{nStr:0.9,rough:0.42}),
   leafVein:()=>mat('leafVein',()=>leafVeinCanvas(211),{rx:1,ry:1,nStr:1.8,rough:0.72,side:THREE.DoubleSide}),
@@ -213,6 +223,7 @@ window.WS_TEX={
   tileCracked:(rx,ry)=>mat('tileCracked',()=>crackedTileCanvas(215),{rx,ry,nStr:2.4,rough:0.5}),
   towel:()=>mat('towel',()=>towelCanvas(217),{nStr:1.6,rough:0.98,side:THREE.DoubleSide}),
   poster:()=>mat('poster',posterCanvas,{nStr:0.7,rough:0.95}),
-  oil:()=>mat('oil',()=>oilCanvas(219),{rx:2,ry:2,nStr:1.4,rough:0.16,metal:0.08,transparent:true,opacity:0.92}),
+  oil:()=>mat('oil',()=>oilCanvas(219),{rx:2,ry:2,nStr:1.4,rough:0.08,metal:0.05,transparent:true,opacity:0.9,physical:true,clearcoat:1})
+  ,wokIron:()=>mat('wokIron',()=>wokIronCanvas(221),{rx:3,ry:1,nStr:1.9,rough:0.46,metal:0.78,side:THREE.DoubleSide}),
 };
 })();

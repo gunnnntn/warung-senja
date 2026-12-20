@@ -183,14 +183,14 @@ function build(scene){
     const rr=T.rng(id.length*131+id.charCodeAt(0)*17);
     const std=(color,rough,extra)=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:rough},extra||{}));
     const mats={
-      nasi:[std(0xf6f0dd,0.85),std(0xe9dec2,0.88)],
-      mie:[std(0xe6c26e,0.55),std(0xd4ab52,0.6)],
-      telur:[std(0xf6efdd,0.5),std(0xe89a26,0.3)],
-      ayam:[T.chicken(),std(0xeed9b4,0.5)],
+      nasi:[std(0xf6f0dd,0.58),std(0xe9dec2,0.62)],
+      mie:[std(0xe6c26e,0.34),std(0xd4ab52,0.4)],
+      telur:[std(0xf6efdd,0.34),std(0xe89a26,0.16)],
+      ayam:[T.chicken(),std(0xeed9b4,0.36)],
       cabai:[T.chiliSkin(),std(0xf2dfae,0.8)],
-      bawang:[T.shallotSkin(),std(0xe8d8e2,0.55)],
-      sayur:[T.leafVein(),std(0xc96a2e,0.5)],
-      kecap:[std(0x2c1608,0.12),std(0x3d2010,0.18)],
+      bawang:[T.shallotSkin(),std(0xe8d8e2,0.4)],
+      sayur:[T.leafVein(),std(0xc96a2e,0.36)],
+      kecap:[std(0x2c1608,0.07),std(0x3d2010,0.1)],
     }[id]||[std(ing.color,0.6),std(ing.color,0.65)];
     const count=id==='nasi'?42:id==='mie'?30:20;
     for(let i=0;i<count;i++){

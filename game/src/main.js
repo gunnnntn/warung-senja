@@ -14,14 +14,17 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false; // static sun: refresh periodically in tick
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.10;
+renderer.toneMappingExposure=1.06;
 if(THREE.SRGBColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.getElementById('app').appendChild(renderer.domElement);
 
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xc98a5e,20,78); // fog = horizon colour, interior untouched
+scene.fog=new THREE.Fog(0xc98a5e,26,95); // fog = horizon colour, interior untouched
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,260);
-const CAM_HOME={pos:new THREE.Vector3(0.35,3.25,7.1),look:new THREE.Vector3(-0.35,1.28,-0.8)};
+const CAM_FP={pos:new THREE.Vector3(-0.25,2.6,4.85),look:new THREE.Vector3(0.78,1.15,-0.45)};
+const CAM_TPP={pos:new THREE.Vector3(-2.35,2.3,5.7),look:new THREE.Vector3(1.55,0.92,0.65)};
+let camMode='fp';
+const CAM_HOME=CAM_FP;
 camera.position.copy(CAM_HOME.pos);camera.lookAt(CAM_HOME.look);
 
 // low warm sun through the window -> long shadows
@@ -39,6 +42,14 @@ const rim=new THREE.DirectionalLight(0xffd9ae,0.85);rim.position.set(-6,4.5,-8);
 
 const kitchen=window.WS_KITCHEN.build(scene);
 const ing3d=window.WS_ING.build(scene);
+const chef=window.WS_CHEF.build(scene);
+kitchen.spatula.visible=false; // chef holds her own spatula
+function setCam(mode){
+  camMode=mode==='tpp'?'tpp':'fp';
+  const c=camMode==='tpp'?CAM_TPP:CAM_FP;
+  camera.position.copy(c.pos);camera.lookAt(c.look);
+  window.WS_HUD.toast(camMode==='tpp'?'🎥 Kamera TPP — koki terlihat seluruh badan':'🎥 Kamera dekat — tangan memasak');
+}
 
 // ---- game state ----
 const S={
@@ -81,6 +92,7 @@ function addIngredient(id){
     window.WS_HUD.toast(`✗ ${ing.name} tidak ada di resep ${active.recipe.name}! (-15)`,'bad');
     return false;}
   S.wokItems.push(id);
+  chef.trigger('reach',ing3d.POS[id]?{x:ing3d.POS[id][0],z:ing3d.POS[id][1]}:{});
   ing3d.flyToWok(id);ing3d.addChunks(kitchen.chunks,id);
   kitchen.wokFood.visible=true;
   bowlBounce[id]=1;
@@ -90,7 +102,7 @@ function addIngredient(id){
   return true;
 }
 function setHeat(h){
-  S.heat=Math.max(0,Math.min(2,h));window.WS_AUDIO.click();
+  S.heat=Math.max(0,Math.min(2,h));window.WS_AUDIO.click();chef.trigger('knob');
   window.WS_HUD.toast('Api: '+['Rendah','Sedang','Tinggi'][S.heat]);
 }
 function armSpice(){
@@ -124,7 +136,7 @@ function serve(){
   S.coins+=coins;S.earnedToday+=coins;S.score+=scoreGain;S.servedCount++;
   S.orders=S.orders.filter(o=>o.uid!==active.uid);
   S.activeUid=S.orders.length?S.orders[0].uid:null;
-  kitchen.served.visible=true;kitchen.sparkLevel=1;S.servedTimer=2.6;
+  kitchen.served.visible=true;kitchen.sparkLevel=1;S.servedTimer=2.6;chef.trigger('serve');
   if(quality==='SEMPURNA')S.camShake=0.5;
   if(quality==='SEMPURNA'){window.WS_AUDIO.perfect();}else window.WS_AUDIO.coin();
   window.WS_HUD.toast(`${quality==='SEMPURNA'?'⭐':'🍽'} ${active.recipe.name} untuk ${active.customer.name}: +🪙${coins}${spiceBonus?' (bumbu +8)':''} · Combo ×${S.combo}`,'good');
@@ -228,6 +240,7 @@ addEventListener('keydown',ev=>{
   else if(k==='enter')serve();
   else if(k==='x')trash();
   else if(k==='b')armSpice();
+  else if(k==='c')setCam(camMode==='tpp'?'fp':'tpp');
 });
 addEventListener('keyup',ev=>{const k=ev.key.toLowerCase();keys[k]=false;
   if(k===' '&&!wokHeld)S.stirring=false;});
@@ -253,15 +266,16 @@ function setupShot(n){
     items.forEach(id=>{S.wokItems.push(id);ing3d.addChunks(kitchen.chunks,id);});
     kitchen.wokFood.visible=true;S.cook=cook;S.heat=heat;};
   const poses={
-    1:{pos:[0.35,3.25,7.1],look:[-0.35,1.28,-0.8]},
-    2:{pos:[3.35,2.65,2.9],look:[1.55,1.42,-0.05]},
-    3:{pos:[-1.7,3.0,6.4],look:[0.15,1.25,-0.55]},
-    4:{pos:[3.7,2.5,3.6],look:[2.15,1.3,0.25]},
+    1:{pos:[-0.25,2.6,4.85],look:[0.78,1.15,-0.45]},
+    2:{pos:[0.55,2.45,3.3],look:[1.62,1.42,0.0]},
+    3:{pos:[-2.35,2.3,5.7],look:[1.55,0.92,0.65]},
+    4:{pos:[3.9,2.4,3.9],look:[2.15,1.3,0.25]},
     5:{pos:[-0.15,2.15,3.9],look:[-2.85,2.55,-3.4]},
   };
+  if(n===3)camMode='tpp';
   if(n===1)fillWok(['nasi','telur','ayam'],46,1);
   if(n===2){fillWok(['nasi','telur','ayam','cabai','kecap'],88,2);S.stirring=true;}
-  if(n===3)fillWok(['nasi','telur','cabai'],38,1);
+  if(n===3){fillWok(['nasi','telur','ayam','cabai','kecap'],64,2);S.stirring=true;}
   if(n===4){fillWok(['mie','telur'],24,1);kitchen.served.visible=true;kitchen.sparkLevel=1;
     setTimeout(()=>window.WS_HUD.toast('⭐ SEMPURNA! Nasi Goreng: +🪙31 · Combo ×4','good'),1100);}
   if(n===5){fillWok(['nasi','telur','ayam','cabai','kecap'],74,2);
@@ -312,7 +326,9 @@ function tick(){
   const steamLevel=S.wokItems.length?Math.min(1,0.35+HEAT_01[S.heat]*0.4+S.cook/130*0.35+(S.stirring?0.2:0)):(SHOT?0.5:0.12);
   S.smokeLevel=((S.smokeLevel||0)+(((S.burnt?1:(S.cook>108?0.35:0))-(S.smokeLevel||0))*Math.min(1,dt*2.5)));
   kitchen.update(t,S.wokItems.length||SHOT?HEAT_01[S.heat]:0.35,steamLevel,S.stirring,S.smokeLevel);
+  if(kitchen.sauceDisc)kitchen.sauceDisc.visible=S.wokItems.includes('kecap');
   ing3d.updateFlyers(dt);
+  chef.update(t,dt,S);
   // chunks jump while stirring, settle otherwise; darken with cook
   const cookF=Math.min(1,S.cook/125);
   kitchen.chunks.children.forEach(g=>g.children.forEach(m=>{
@@ -320,6 +336,8 @@ function tick(){
     m.rotation.y+=S.stirring?dt*2.2:0;
     if(m.userData.baseColor&&!m.userData.sharedMat){
       if(!m.userData.ownMat){m.material=m.material.clone();m.userData.ownMat=true;}
+      if(m.userData.baseRough===undefined)m.userData.baseRough=m.material.roughness;
+      m.material.roughness=Math.max(0.14,m.userData.baseRough-cookF*0.3);
       const target=cookF<0.68?foodColDone:foodColBurnt;
       const f=cookF<0.68?cookF/0.68*0.55:0.55+(cookF-0.68)/0.32*0.45;
       m.material.color.copy(m.userData.baseColor).lerp(target,Math.min(0.92,f));}}));
@@ -336,9 +354,10 @@ function tick(){
   else kitchen.wok.position.x=1.72;
   // gentle camera parallax in play (fixed in shot mode)
   if(!SHOT&&S.playing){
-    camera.position.x+=(CAM_HOME.pos.x+mouseX*0.55-camera.position.x)*0.04;
-    camera.position.y+=(CAM_HOME.pos.y-mouseY*0.35-camera.position.y)*0.04;
-    camera.lookAt(CAM_HOME.look);
+    const c=camMode==='tpp'?CAM_TPP:CAM_FP;
+    camera.position.x+=(c.pos.x+mouseX*0.55-camera.position.x)*0.04;
+    camera.position.y+=(c.pos.y-mouseY*0.35-camera.position.y)*0.04;
+    camera.lookAt(c.look);
   }
   if(S.camShake>0){S.camShake-=dt;const amp=S.camShake*0.035;
     camera.position.x+=Math.sin(t*47)*amp;camera.position.y+=Math.cos(t*53)*amp*0.7;}
@@ -354,5 +373,5 @@ tick();
 
 window.__warung={state:S,addIngredient,serve,trash,setHeat,armSpice,spawnOrder,
   start:()=>{window.WS_HUD.hideTutorial();startDay(1,false);},
-  setStir:v=>{S.stirring=!!v;},scene,camera,renderer,version:'2.0.0'};
+  setStir:v=>{S.stirring=!!v;},setCam,getCam:()=>camMode,chef,scene,camera,renderer,version:'3.0.0'};
 })();
