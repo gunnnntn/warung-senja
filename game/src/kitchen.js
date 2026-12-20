@@ -145,21 +145,22 @@ function flameRing(radius,count,scale){
   return group;
 }
 
-function steamSystem(scene,count,origin,spread,riseH){
+function steamSystem(scene,count,origin,spread,riseH,tint){
   const tex=T.tex(T.softCircle());tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
   const parts=[];const r=T.rng(count*7+3);
   for(let i=0;i<count;i++){
-    const sm=new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,color:0xf4ede2});
+    const sm=new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,color:tint||0xf4ede2});
     const sp=new THREE.Sprite(sm);scene.add(sp);
-    parts.push({sp,phase:r(),speed:0.14+r()*0.13,ox:(r()-0.5)*spread,oz:(r()-0.5)*spread,sway:r()*6.28,size:0.32+r()*0.4});
+    parts.push({sp,phase:r(),speed:0.11+r()*0.12,ox:(r()-0.5)*spread,oz:(r()-0.5)*spread,sway:r()*6.28,size:0.42+r()*0.55,layer:i%3});
   }
   return {update(t,level){
     parts.forEach(p=>{
       const life=(p.phase+t*p.speed)%1;
       p.sp.position.set(origin.x+p.ox+Math.sin(t*1.3+p.sway+life*4)*0.09*life,
         origin.y+life*riseH,origin.z+p.oz+Math.cos(t*1.1+p.sway)*0.05*life);
-      const s=p.size*(0.55+life*1.5);p.sp.scale.set(s,s,1);
-      p.sp.material.opacity=level*Math.sin(life*Math.PI)*0.52;
+      const s=p.size*(0.5+life*1.9);p.sp.scale.set(s,s*(0.82+p.layer*0.14),1);
+      p.sp.material.rotation=Math.sin(t*0.4+p.sway)*0.6+life*1.4;
+      p.sp.material.opacity=level*Math.sin(life*Math.PI)*(0.22+p.layer*0.09);
     });}};
 }
 
@@ -170,8 +171,18 @@ function build(scene){
   buildOutside(scene);
 
   // ---- room shell ----
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(15,11),T.tile(7,5));
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(15,11),T.tileCracked(7,5));
   floor.rotation.x=-Math.PI/2;floor.position.set(0,0,1.2);floor.receiveShadow=true;scene.add(floor);
+  // polished-wear sheen streaks on floor (fake reflection of window/lamps)
+  const sheenTex=T.tex(T.softCircle());sheenTex.wrapS=sheenTex.wrapT=THREE.ClampToEdgeWrapping;
+  [[-2.4,1.6,4.6,7,0xffb45e,0.16],[1.7,1.9,3.2,4.5,0xffc98a,0.12],[-0.2,3.4,6,3,0xffe0b8,0.07]].forEach(sh=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(sh[2],sh[3]),
+      new THREE.MeshBasicMaterial({map:sheenTex,transparent:true,opacity:sh[5],depthWrite:false,color:sh[4],blending:THREE.AdditiveBlending}));
+    m.rotation.x=-Math.PI/2;m.rotation.z=0.5;m.position.set(sh[0],0.012,sh[1]);scene.add(m);});
+  // contact AO discs helper
+  refs.aoDisc=(x,y,z,rad,op)=>{const m=new THREE.Mesh(new THREE.CircleGeometry(rad,24),
+    new THREE.MeshBasicMaterial({map:sheenTex,transparent:true,opacity:op||0.4,depthWrite:false,color:0x140a04}));
+    m.rotation.x=-Math.PI/2;m.position.set(x,y,z);scene.add(m);return m;};
   const wallMat=T.plaster(4,2),wallMat2=T.plasterWarm(4,2);
   // back wall with window opening x[-4.3,-1.1] y[1.55,3.75], wall x[-7,7] h4.7 z=-3.4
   const WZ=-3.4;
@@ -213,6 +224,35 @@ function build(scene){
     const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(0.15,1),T.leaf());
     bush.position.set(x,1.85,WZ+0.22);bush.castShadow=true;scene.add(bush);});
 
+  // soot-stained plaster panel behind stove + shelves (smoke years)
+  const soot=new THREE.Mesh(new THREE.PlaneGeometry(4.6,3.1),T.sootPlaster(2,1.4));
+  soot.position.set(2.15,2.55,WZ+0.125);soot.receiveShadow=true;scene.add(soot);
+  // calendar poster + small photo frame left wall area
+  const poster=new THREE.Mesh(new THREE.PlaneGeometry(0.72,0.96),T.poster());
+  poster.position.set(-5.55,2.85,WZ+0.14);poster.rotation.z=-0.02;poster.receiveShadow=true;scene.add(poster);
+  box(0.78,0.05,0.04,T.woodDark(1,1),-5.55,3.36,WZ+0.14,scene,false);
+  // god-ray shaft from window + floating dust motes
+  const rayMat=new THREE.MeshBasicMaterial({color:0xffc98a,transparent:true,opacity:0.10,depthWrite:false,
+    blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(1.15,2.3,7.5,20,1,true),rayMat);
+  shaft.position.set(-1.15,2.15,0.4);shaft.rotation.set(1.12,0,0.62);scene.add(shaft);
+  refs.shaft=shaft;
+  const dustGeo=new THREE.BufferGeometry();const dustN=260,dustPos=new Float32Array(dustN*3);const dr=T.rng(4242);
+  for(let i=0;i<dustN;i++){const tt=dr();dustPos[i*3]=-3.6+tt*4.6+(dr()-0.5)*1.6;
+    dustPos[i*3+1]=3.4-tt*2.6+(dr()-0.5)*1.1;dustPos[i*3+2]=-3.1+tt*5.4+(dr()-0.5)*1.4;}
+  dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
+  const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xffe2b0,size:0.035,transparent:true,opacity:0.75,
+    depthWrite:false,blending:THREE.AdditiveBlending,map:sheenTex}));
+  scene.add(dust);refs.dust=dust;
+  // birds crossing the sunset outside
+  refs.birds=[];
+  const birdMat=new THREE.MeshBasicMaterial({color:0x2c2018,side:THREE.DoubleSide,fog:false});
+  for(let i=0;i<7;i++){const bird=new THREE.Group();
+    [-1,1].forEach(side=>{const wing=new THREE.Mesh(new THREE.PlaneGeometry(0.85,0.22),birdMat);
+      wing.position.x=side*0.42;wing.rotation.z=side*0.45;bird.add(wing);});
+    bird.position.set(-26+i*3.2,9.5+(i%3)*1.3,-34-i*1.5);bird.scale.setScalar(1.15);
+    scene.add(bird);refs.birds.push(bird);}
+
   // ---- counter ----
   const counterTop=box(7.6,0.14,2.15,T.wood(3,1),0,1.02,0.02);
   refs.counterTopY=1.09;
@@ -252,6 +292,17 @@ function build(scene){
   const foodDisc=new THREE.Mesh(new THREE.CircleGeometry(0.46,28),T.wokFood(71));
   foodDisc.rotation.x=-Math.PI/2;foodDisc.position.set(1.72,1.545,0.02);foodDisc.receiveShadow=true;scene.add(foodDisc);
   refs.wokFood=foodDisc;foodDisc.userData.isWok=true;
+  const oilDisc=new THREE.Mesh(new THREE.CircleGeometry(0.45,30),T.oil());
+  oilDisc.rotation.x=-Math.PI/2;oilDisc.position.set(1.72,1.552,0.02);scene.add(oilDisc);
+  refs.oilDisc=oilDisc;
+  refs.flameCore=flameRing(0.16,12,0.55);refs.flameCore.position.set(1.72,1.31,0.02);scene.add(refs.flameCore);
+  // oil splatter particles (burst while stirring / on ingredient add via update)
+  const splatN=90,splatGeo=new THREE.BufferGeometry(),splatPos=new Float32Array(splatN*3),splatVel=[];
+  for(let i=0;i<splatN;i++){splatPos[i*3+1]=-10;splatVel.push({x:0,y:0,z:0,life:0});}
+  splatGeo.setAttribute('position',new THREE.BufferAttribute(splatPos,3));
+  const splat=new THREE.Points(splatGeo,new THREE.PointsMaterial({color:0xffd98a,size:0.045,transparent:true,opacity:0.95,
+    depthWrite:false,blending:THREE.AdditiveBlending,map:sheenTex}));
+  scene.add(splat);refs.splat={points:splat,pos:splatPos,vel:splatVel,geo:splatGeo,acc:0};
   refs.chunks=new THREE.Group();refs.chunks.position.set(1.72,1.56,0.02);scene.add(refs.chunks);
   // spatula resting in wok (animated while stirring)
   const spatula=new THREE.Group();spatula.position.set(1.72,1.56,0.02);scene.add(spatula);
@@ -269,6 +320,10 @@ function build(scene){
 
   refs.steamWok=steamSystem(scene,44,new THREE.Vector3(1.72,1.68,0.02),0.55,1.55);
   refs.steamPot=steamSystem(scene,20,new THREE.Vector3(2.62,1.80,-0.42),0.4,1.15);
+  refs.steamServed=steamSystem(scene,16,new THREE.Vector3(2.95,1.32,0.62),0.42,0.85);
+  // dark smoke for burnt wok (recoloured steam sprites)
+  refs.smoke=steamSystem(scene,26,new THREE.Vector3(1.72,1.72,0.02),0.5,2.1,0x55483c);
+  refs.smokeLevel=0;
 
   // cutting board + knife + chopped chilies
   const board=box(0.95,0.05,0.62,T.woodLight(1,1),-3.15,1.12,0.42);board.rotation.y=0.12;
@@ -279,6 +334,22 @@ function build(scene){
   const chiliMat=new THREE.MeshStandardMaterial({color:0xa83424,roughness:0.45});
   for(let i=0;i<16;i++){const ch=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.02,8),chiliMat);
     ch.position.set(-3.3+r()*0.4,1.155,0.28+r()*0.3);ch.castShadow=true;scene.add(ch);}
+  // towel on rail beside stove (wavy cloth) + utensil crock
+  const rail=cyl(0.022,0.022,1.15,T.brass(),3.15,1.78,0.78,scene,10);rail.rotation.z=Math.PI/2;
+  const towelGeo=new THREE.PlaneGeometry(0.52,0.78,14,12),tPos=towelGeo.attributes.position;
+  for(let v=0;v<tPos.count;v++){const px=tPos.getX(v),py=tPos.getY(v);
+    tPos.setZ(v,Math.sin(px*18)*0.035*(0.4+(0.39-py)));}
+  towelGeo.computeVertexNormals();
+  const towel=new THREE.Mesh(towelGeo,T.towel());towel.position.set(2.92,1.40,0.80);
+  towel.castShadow=true;towel.receiveShadow=true;scene.add(towel);refs.towel=towel;
+  const crock=cyl(0.17,0.14,0.34,T.ceramic(141,'#37503f','#e8d5ae'),0.95,1.26,-0.72,scene,20);
+  for(let i=0;i<5;i++){const ux=0.88+(i%3)*0.09,uz=-0.78+Math.floor(i/3)*0.12;
+    const stick=cyl(0.016,0.02,0.62,i%2?T.woodLight(1,1):T.steel(),ux,1.68,uz,scene,8);
+    stick.rotation.z=(i-2)*0.16;stick.rotation.x=(i%2?0.12:-0.08);
+    if(i%2===0){const head=new THREE.Mesh(new THREE.SphereGeometry(0.055,12,9),T.steel());
+      head.scale.y=0.45;head.position.set(ux+(i-2)*-0.09,1.99,uz);head.castShadow=true;scene.add(head);}}
+  refs.aoDisc(2.05,1.098,-0.12,1.05,0.34);refs.aoDisc(3.42,1.098,0.55,0.42,0.4);
+  refs.aoDisc(-3.35,1.098,-0.62,0.46,0.4);refs.aoDisc(0.95,1.098,-0.72,0.28,0.42);
   // hanging pans + utensils on back wall right of window
   [[-0.45,3.15,0.30],[0.25,3.3,0.24],[0.85,3.12,0.34]].forEach(p=>{
     const pan=cyl(p[2],p[2]*0.88,0.06,T.iron(),p[0],p[1],WZ+0.22,scene,26);pan.rotation.x=Math.PI/2;
@@ -331,7 +402,7 @@ function build(scene){
   const fanRing=new THREE.Mesh(new THREE.TorusGeometry(0.46,0.035,10,32),T.steel());fan.add(fanRing);
   const blades=new THREE.Group();fan.add(blades);
   for(let i=0;i<3;i++){const bl=new THREE.Mesh(new THREE.CircleGeometry(0.30,12,0,1.5),T.clothGreen());
-    bl.position.set(Math.cos(i*2.09)*0.2,Math.sin(i*2.09)*0.2,0);bl.rotation.z=i*2.09+0.6;blades.add(bl);}
+    bl.position.set(Math.cos(i*2.09)*0.2,Math.sin(i*2.09)*0.2,0);bl.rotation.z=i*2.09+0.6;bl.castShadow=true;blades.add(bl);}
   cyl(0.09,0.09,0.16,T.steel(),0,0,0,fan,14).rotation.x=Math.PI/2;
   refs.fanBlades=blades;
   // rice cooker + kettle left counter back, stacked plates right
@@ -353,6 +424,17 @@ function build(scene){
   for(let i=0;i<3;i++){const cu=cyl(0.07,0.07,0.025,new THREE.MeshStandardMaterial({color:0x7d9a58,roughness:0.6}),0.33,0.07+i*0.012,-0.14+i*0.13,served,16);cu.rotation.z=0.4;}
   const tom=new THREE.Mesh(new THREE.SphereGeometry(0.085,16,12),new THREE.MeshStandardMaterial({color:0xa83424,roughness:0.35}));
   tom.position.set(-0.34,0.09,0.16);tom.castShadow=true;served.add(tom);
+  const eggWhite=new THREE.Mesh(new THREE.CircleGeometry(0.16,20),
+    new THREE.MeshStandardMaterial({color:0xf6efdd,roughness:0.45}));
+  eggWhite.rotation.x=-Math.PI/2;eggWhite.position.set(0.10,0.205,-0.08);eggWhite.scale.set(1.3,0.9,1);served.add(eggWhite);
+  const eggYolk=new THREE.Mesh(new THREE.SphereGeometry(0.065,18,12),
+    new THREE.MeshStandardMaterial({color:0xe89a26,roughness:0.2,emissive:0x5a2c04,emissiveIntensity:0.4}));
+  eggYolk.scale.y=0.62;eggYolk.position.set(0.10,0.225,-0.08);eggYolk.castShadow=true;served.add(eggYolk);
+  for(let i=0;i<9;i++){const a=r()*6.28,rad=0.08+r()*0.2;
+    const crisp=new THREE.Mesh(new THREE.TorusGeometry(0.022,0.008,6,12),
+      new THREE.MeshStandardMaterial({color:i%3?0xb07a3a:0xa83424,roughness:0.55}));
+    crisp.position.set(Math.cos(a)*rad,0.20-rad*0.18,Math.sin(a)*rad);
+    crisp.rotation.set(Math.PI/2,0,r()*3);served.add(crisp);}
   refs.served=served;
   // coin sparkles above served plate
   const sparkTex=T.tex(T.softCircle());sparkTex.wrapS=sparkTex.wrapT=THREE.ClampToEdgeWrapping;
@@ -375,16 +457,41 @@ function build(scene){
     for(let i=0;i<9;i++){const b=new THREE.Mesh(new THREE.ConeGeometry(0.045,0.13,8),
       new THREE.MeshStandardMaterial({color:s[1],roughness:0.5}));
       b.position.set(s[0]+(r()-0.5)*0.09,3.95-i*0.115,WZ+0.45);b.rotation.x=Math.PI;b.castShadow=true;scene.add(b);}});
-  refs.update=function(t,heat01,steamLevel,stirring){
-    [refs.flameMain,refs.flameMain2,refs.flamePot].forEach((f,i)=>{
+  refs.update=function(t,heat01,steamLevel,stirring,burntLevel){
+    [refs.flameMain,refs.flameMain2,refs.flamePot,refs.flameCore].forEach((f,i)=>{
       f.userData.mat.uniforms.uTime.value=t+i*1.7;
-      f.userData.mat.uniforms.uHeat.value=i===2?0.45:heat01;
+      f.userData.mat.uniforms.uHeat.value=i===2?0.45:(i===3?Math.min(1,heat01*1.25):heat01);
       f.visible=i===2?true:heat01>0.02;});
     const flick=0.85+Math.sin(t*23)*0.08+Math.sin(t*41+1.3)*0.07;
     refs.flameLight.intensity=heat01*2.4*flick;
     refs.wokLight.intensity=heat01*1.6*flick;
-    refs.steamWok.update(t,steamLevel);
+    refs.steamWok.update(t,steamLevel*(1-(burntLevel||0)*0.55));
     refs.steamPot.update(t,0.55);
+    refs.steamServed.update(t,refs.served.visible?0.85:0);
+    refs.smoke.update(t,burntLevel||0);
+    // oil sheen shimmers / bubbles with heat
+    if(refs.oilDisc){refs.oilDisc.rotation.z=t*0.25;
+      const os=1+Math.sin(t*9)*0.012*heat01;refs.oilDisc.scale.set(os,os,1);
+      refs.oilDisc.material.opacity=0.75+heat01*0.22;}
+    // splatter: emit while stirring hot food, gravity update
+    const sp=refs.splat;
+    if(sp){sp.acc+=stirring?heat01*2.2:heat01*0.25;
+      for(let i=0;i<sp.vel.length;i++){const v=sp.vel[i];
+        if(v.life<=0&&sp.acc>=1){sp.acc-=1;v.life=0.5+Math.random()*0.4;
+          sp.pos[i*3]=1.72+(Math.random()-0.5)*0.5;sp.pos[i*3+1]=1.62;sp.pos[i*3+2]=0.02+(Math.random()-0.5)*0.5;
+          v.x=(Math.random()-0.5)*1.5;v.y=1.3+Math.random()*1.5;v.z=(Math.random()-0.5)*1.5;}
+        else if(v.life>0){v.life-=0.016;v.y-=5.2*0.016;
+          sp.pos[i*3]+=v.x*0.016;sp.pos[i*3+1]+=v.y*0.016;sp.pos[i*3+2]+=v.z*0.016;
+          if(sp.pos[i*3+1]<1.1)v.life=0;}
+        if(v.life<=0)sp.pos[i*3+1]=-10;}
+      sp.geo.attributes.position.needsUpdate=true;}
+    // dust drift + shaft breathing + birds + towel sway
+    if(refs.dust){refs.dust.rotation.y=Math.sin(t*0.05)*0.02;refs.dust.position.y=Math.sin(t*0.35)*0.05;}
+    if(refs.shaft)refs.shaft.material.opacity=0.085+Math.sin(t*0.7)*0.02;
+    if(refs.towel)refs.towel.rotation.x=Math.sin(t*1.4)*0.035;
+    if(refs.birds)refs.birds.forEach((b,i)=>{b.position.x=-30+((t*(0.55+i*0.05)+i*4.5)%64);
+      b.position.y=9.5+(i%3)*1.3+Math.sin(t*1.8+i*2)*0.35;
+      b.children.forEach((w,wi)=>{w.rotation.z=(wi?1:-1)*(0.45+Math.sin(t*7+i*1.7)*0.5);});});
     refs.fanBlades.rotation.z=t*7;
     refs.curtainL.rotation.y=Math.sin(t*0.9)*0.045;
     refs.curtainR.rotation.y=Math.sin(t*0.9+1.2)*0.045;

@@ -98,6 +98,70 @@ function cloudCanvas(seed){const r=rng(seed),c=canvas(256,128),x=c.getContext('2
     g.addColorStop(0,'rgba(255,244,230,0.55)');g.addColorStop(1,'rgba(255,244,230,0)');
     x.fillStyle=g;x.beginPath();x.arc(px,py,rad,0,6.3);x.fill();}return c;}
 
+// ---- v2 realism detail canvases ----
+function chickenCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  x.fillStyle='#b98a5e';x.fillRect(0,0,256,256);
+  blotch(x,r,256,256,90,['#a06a42','#cfa06e','#8f5c36','#e0b98a'],0.18,0.42,8,44);
+  // fat marbling streaks + skin pores
+  for(let i=0;i<70;i++){x.strokeStyle=i%3?'rgba(240,220,190,0.55)':'rgba(120,72,40,0.5)';x.lineWidth=1+r()*3;
+    x.beginPath();let px=r()*256,py=r()*256;x.moveTo(px,py);
+    for(let s=0;s<4;s++){px+=(r()-0.5)*46;py+=(r()-0.5)*30;x.lineTo(px,py);}x.stroke();}
+  speckle(x,r,256,256,2400,['#7d4f2c','#ecd2a8','#96683e'],1.6);return c;}
+function glossyCanvas(seed,base,hi,deep){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  x.fillStyle=base;x.fillRect(0,0,256,256);
+  blotch(x,r,256,256,70,[deep,hi,base],0.15,0.38,10,54);
+  for(let i=0;i<46;i++){const px=r()*256,py=r()*256;const g=x.createRadialGradient(px,py,1,px,py,10+r()*26);
+    g.addColorStop(0,'rgba(255,235,220,0.5)');g.addColorStop(1,'rgba(255,235,220,0)');x.fillStyle=g;
+    x.beginPath();x.ellipse(px,py,18+r()*30,7+r()*12,r()*3,0,6.3);x.fill();}
+  speckle(x,r,256,256,900,[deep,hi],1.5);return c;}
+function leafVeinCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  x.fillStyle='#46683a';x.fillRect(0,0,256,256);
+  for(let i=0;i<130;i++){x.save();x.translate(r()*256,r()*256);x.rotate(r()*3.2);
+    x.fillStyle=['#527a42','#3a5c30','#628a4c','#2f4f28'][r()*4|0];x.globalAlpha=0.9;
+    x.beginPath();x.ellipse(0,0,16+r()*22,6+r()*9,0,0,6.3);x.fill();
+    x.strokeStyle='rgba(220,238,190,0.75)';x.lineWidth=1.6;x.beginPath();x.moveTo(-20,0);x.lineTo(20,0);x.stroke();
+    x.lineWidth=0.8;for(let v=-14;v<=14;v+=7){x.beginPath();x.moveTo(v,0);x.lineTo(v+7,-7);x.moveTo(v,0);x.lineTo(v+7,7);x.stroke();}
+    x.restore();}
+  x.globalAlpha=1;return c;}
+function sootPlasterCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  x.fillStyle='#d3ba94';x.fillRect(0,0,256,256);
+  blotch(x,r,256,256,80,['#c2a87e','#e2cfa8','#b09468'],0.1,0.26,10,58);
+  // smoke soot rising: darker at bottom centre, feathered
+  for(let i=0;i<90;i++){const px=128+(r()-0.5)*150,py=256-r()*r()*210,rad=16+r()*46;
+    const g=x.createRadialGradient(px,py,1,px,py,rad);
+    g.addColorStop(0,'rgba(52,38,26,0.16)');g.addColorStop(1,'rgba(52,38,26,0)');
+    x.fillStyle=g;x.beginPath();x.arc(px,py,rad,0,6.3);x.fill();}
+  speckle(x,r,256,256,2600,['#9a7f58','#efe0c0','#6e5638'],1.5);return c;}
+function crackedTileCanvas(seed){const c=tileCanvas(seed),x=c.getContext('2d'),r=rng(seed+9);
+  for(let i=0;i<16;i++){x.strokeStyle='rgba(46,32,20,0.65)';x.lineWidth=1;
+    let px=r()*256,py=r()*256;x.beginPath();x.moveTo(px,py);
+    for(let s=0;s<6;s++){px+=(r()-0.5)*44;py+=(r()-0.5)*44;x.lineTo(px,py);}x.stroke();}
+  blotch(x,r,256,256,36,['rgba(60,44,28,0.5)','rgba(255,240,210,0.35)'],0.12,0.3,8,40);return c;}
+function towelCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  x.fillStyle='#e4d8c2';x.fillRect(0,0,256,256);
+  for(let i=0;i<256;i+=3){x.fillStyle=i%6?'rgba(120,96,64,0.16)':'rgba(255,255,255,0.22)';x.fillRect(i,0,1.4,256);x.fillRect(0,i,256,1.4);}
+  x.fillStyle='#a83c2a';x.fillRect(0,30,256,12);x.fillRect(0,52,256,5);x.fillRect(0,204,256,12);x.fillRect(0,226,256,5);
+  blotch(x,r,256,256,26,['rgba(150,104,52,0.4)','rgba(110,80,50,0.35)'],0.15,0.35,6,30);return c;}
+function posterCanvas(){const r=rng(88),c=canvas(256,340),x=c.getContext('2d');
+  x.fillStyle='#e8d9b8';x.fillRect(0,0,256,340);blotch(x,r,256,340,40,['#d9c49c','#f2e6c8'],0.15,0.3,12,60);
+  x.fillStyle='#a83c2a';x.fillRect(0,0,256,64);x.fillStyle='#f6ead2';x.textAlign='center';
+  x.font='bold 30px Georgia,serif';x.fillText('DESEMBER',128,42);
+  x.fillStyle='#4a3420';x.font='bold 21px Georgia,serif';
+  const days=['S','S','R','K','J','S','M'];days.forEach((d,i)=>x.fillText(d,30+i*33,96));
+  x.font='19px Georgia,serif';let n=1;
+  for(let row=0;row<5;row++)for(let col=0;col<7;col++){if(n>31)break;
+    if(n===20){x.strokeStyle='#a83c2a';x.lineWidth=3;x.beginPath();x.arc(30+col*33,122+row*40-7,15,0,6.3);x.stroke();}
+    x.fillStyle=n%7===0?'#a83c2a':'#4a3420';x.fillText(String(n++),30+col*33,122+row*40);}
+  x.fillStyle='#37503f';x.font='italic 17px Georgia,serif';x.fillText('masak enak, hati senang',128,322);return c;}
+function oilCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  x.fillStyle='#6e4a22';x.fillRect(0,0,256,256);
+  for(let i=0;i<120;i++){const px=r()*256,py=r()*256,rad=6+r()*34;
+    const g=x.createRadialGradient(px,py,1,px,py,rad);
+    g.addColorStop(0,i%3?'rgba(232,178,92,0.5)':'rgba(255,226,160,0.65)');g.addColorStop(1,'rgba(110,74,34,0)');
+    x.fillStyle=g;x.beginPath();x.arc(px,py,rad,0,6.3);x.fill();}
+  for(let i=0;i<500;i++){x.fillStyle='rgba(255,240,200,0.8)';x.beginPath();x.arc(r()*256,r()*256,0.8+r()*2.2,0,6.3);x.fill();}
+  return c;}
+
 const cache={};
 function mat(key,makeCanvas,opts){
   opts=opts||{};
@@ -138,5 +202,17 @@ window.WS_TEX={
   noodle:()=>mat('noodle',()=>foodCanvas(61,'#c9a24e',['#e0bc66','#b98f3e','#ecd084','#a87f34'],700),{rx:2,ry:2,nStr:2.0,rough:0.75}),
   wokFood:(seed)=>mat('wokfood'+seed,()=>foodCanvas(seed,'#8a5a30',['#a8743c','#6e4522','#c08a48','#7d5a2e','#96502e'],800),{rx:2,ry:2,nStr:2.2,rough:0.55}),
   label:(text,bg,fg)=>{const c=labelCanvas(text,bg,fg);return new THREE.MeshStandardMaterial({map:tex(c),roughness:0.85});},
+  // v2 food + kitchen detail materials
+  chicken:()=>mat('chicken',()=>chickenCanvas(201),{rx:1,ry:1,nStr:2.0,rough:0.52}),
+  chiliSkin:()=>mat('chiliSkin',()=>glossyCanvas(203,'#9c2f20','#c85438','#6e1e14'),{nStr:1.2,rough:0.28}),
+  tomatoSkin:()=>mat('tomatoSkin',()=>glossyCanvas(205,'#a83a26','#cf6242','#77281a'),{nStr:1.0,rough:0.24}),
+  shallotSkin:()=>mat('shallotSkin',()=>glossyCanvas(207,'#8a5a7c','#b08aa4','#5f3c54'),{nStr:1.6,rough:0.38}),
+  eggShell:()=>mat('eggShell',()=>glossyCanvas(209,'#e6d2ac','#f4e8cc','#c9ae82'),{nStr:0.9,rough:0.42}),
+  leafVein:()=>mat('leafVein',()=>leafVeinCanvas(211),{rx:1,ry:1,nStr:1.8,rough:0.72,side:THREE.DoubleSide}),
+  sootPlaster:(rx,ry)=>mat('sootPlaster',()=>sootPlasterCanvas(213),{rx,ry,nStr:1.5,rough:0.97}),
+  tileCracked:(rx,ry)=>mat('tileCracked',()=>crackedTileCanvas(215),{rx,ry,nStr:2.4,rough:0.5}),
+  towel:()=>mat('towel',()=>towelCanvas(217),{nStr:1.6,rough:0.98,side:THREE.DoubleSide}),
+  poster:()=>mat('poster',posterCanvas,{nStr:0.7,rough:0.95}),
+  oil:()=>mat('oil',()=>oilCanvas(219),{rx:2,ry:2,nStr:1.4,rough:0.16,metal:0.08,transparent:true,opacity:0.92}),
 };
 })();

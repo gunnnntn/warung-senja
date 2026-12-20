@@ -8,6 +8,19 @@ Sobel dan roughness map, desa + gunung berlapis di luar jendela, api biru
 kompor, uap wajan, lampu gantung hangat, dan HUD panel gelap transparan.
 Tanpa network, tanpa aset eksternal — suara pun prosedural (WebAudio).
 
+## v2 — realisme (2026-12-20)
+
+Peningkatan visual tanpa mengubah gameplay: bahan berdetail (butir nasi,
+mie keriting, ayam marbling+lemak+tulang, cabai melengkung+irisan berbiji,
+bawang bergaris+belahan cincin, daun berurat, telur dengan kuning
+mengkilap), potongan wajan mengikuti bentuk bahan dan menggelap sesuai
+kematangan, minyak mengkilap + percikan saat mengaduk, uap berlapis, asap
+gelap saat gosong, dinding jelaga, ubin retak, handuk bergelombang,
+kalender dinding, berkas cahaya senja + debu melayang, kalibrasi cahaya
+(matahari lebih rendah/oranye, rim light, exposure 1.10), vignette ala
+depth-of-field, ikon piring hidangan + mood kesabaran di kartu pesanan,
+dan getaran kamera halus saat sajian SEMPURNA.
+
 ## Cara main
 
 1. **Baca pesanan** pelanggan di kiri (nama, resep, bar kesabaran).

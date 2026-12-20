@@ -100,10 +100,13 @@ function update(st){
   if(sig!==orderSig){orderSig=sig;els.orders.innerHTML='';
     st.orders.forEach(o=>{
       const card=el('div','panel order-card'+(o.uid===st.activeUid?' active':'')+(o.big?' big':''));
+      const dishIcon={'Nasi Goreng':'🍳','Mie Goreng':'🍜','Sate Ayam':'🍢','Sup Sayur':'🍲','Rendang':'🥘'}[o.recipe.name]||'🍽';
       card.innerHTML=`<div class="oc-head"><span class="oc-emoji">${o.customer.emoji}</span>
-        <div><div class="oc-name">${o.customer.name}${o.big?' · PESANAN BESAR':''}</div>
-        <div class="oc-dish">${o.recipe.name} · 🪙${o.price}</div></div></div>
-        <div class="patience"><div class="patience-fill" data-uid="${o.uid}"></div></div>`;
+        <div style="flex:1"><div class="oc-name">${o.customer.name}${o.big?' · PESANAN BESAR':''}</div>
+        <div class="oc-dish">${o.recipe.name} · 🪙${o.price}</div></div>
+        <span class="oc-plate" title="${o.recipe.name}">${dishIcon}</span></div>
+        <div class="patience"><div class="patience-fill" data-uid="${o.uid}"></div></div>
+        <div class="oc-mood" data-mood="${o.uid}">😊 santai</div>`;
       card.addEventListener('click',()=>cb.onSelectOrder(o.uid));
       els.orders.appendChild(card);});
     if(!st.orders.length)els.orders.innerHTML='<div class="panel order-card dim-card">Menunggu pelanggan…</div>';
@@ -112,7 +115,10 @@ function update(st){
     const fill=els.orders.querySelector(`[data-uid="${o.uid}"]`);if(!fill)return;
     const f=Math.max(0,o.patience/o.patienceMax);
     fill.style.width=(f*100)+'%';
-    fill.style.background=f>0.5?'#7db35a':f>0.25?'#e0a83e':'#d9534a';});
+    fill.style.background=f>0.5?'linear-gradient(90deg,#5d8a42,#9ed07a)':f>0.25?'linear-gradient(90deg,#c98a2e,#e8bc5a)':'linear-gradient(90deg,#a83c2a,#e06a52)';
+    const mood=els.orders.querySelector(`[data-mood="${o.uid}"]`);
+    if(mood){mood.textContent=f>0.55?'😊 santai':f>0.3?'😐 menunggu…':f>0.15?'😟 mulai gelisah':'😤 hampir pergi!';
+      mood.style.color=f>0.3?'#cfe0b8':f>0.15?'#ffcf7a':'#ff9a8a';}});
   // recipe checklist
   const active=st.orders.find(o=>o.uid===st.activeUid);
   if(active){

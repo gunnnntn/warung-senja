@@ -14,7 +14,7 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false; // static sun: refresh periodically in tick
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.06;
+renderer.toneMappingExposure=1.10;
 if(THREE.SRGBColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.getElementById('app').appendChild(renderer.domElement);
 
@@ -25,16 +25,17 @@ const CAM_HOME={pos:new THREE.Vector3(0.35,3.25,7.1),look:new THREE.Vector3(-0.3
 camera.position.copy(CAM_HOME.pos);camera.lookAt(CAM_HOME.look);
 
 // low warm sun through the window -> long shadows
-const sun=new THREE.DirectionalLight(0xff9a4e,3.4);
-sun.position.set(-15,9.5,-19);sun.castShadow=true;
+const sun=new THREE.DirectionalLight(0xff9440,3.9);
+sun.position.set(-17,7.5,-20);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-11;sun.shadow.camera.right=11;
 sun.shadow.camera.top=11;sun.shadow.camera.bottom=-11;
 sun.shadow.camera.near=2;sun.shadow.camera.far=60;
 sun.shadow.bias=-0.00035;sun.shadow.normalBias=0.03;
 scene.add(sun);sun.target.position.set(2.5,0,3.5);scene.add(sun.target);
-const hemi=new THREE.HemisphereLight(0xffc9a3,0x4a3a28,0.85);scene.add(hemi);
-const fill=new THREE.DirectionalLight(0xbfd4e6,0.32);fill.position.set(4,6,9);scene.add(fill);
+const hemi=new THREE.HemisphereLight(0xffc9a3,0x3d2c1e,0.72);scene.add(hemi);
+const fill=new THREE.DirectionalLight(0xbfd4e6,0.22);
+const rim=new THREE.DirectionalLight(0xffd9ae,0.85);rim.position.set(-6,4.5,-8);scene.add(rim);fill.position.set(4,6,9);scene.add(fill);
 
 const kitchen=window.WS_KITCHEN.build(scene);
 const ing3d=window.WS_ING.build(scene);
@@ -44,7 +45,7 @@ const S={
   playing:false,day:1,dayTimeLeft:150,target:70,coins:0,earnedToday:0,score:0,combo:0,bestCombo:0,
   orders:[],activeUid:null,wokItems:[],cook:0,burnt:false,heat:1,stirring:false,
   spice:3,spiceArmed:false,spawnTimer:6,servedTimer:0,shake:0,
-  upgrades:{kompor:0,sabar:0,tip:0},servedCount:0,lostCount:0,
+  upgrades:{kompor:0,sabar:0,tip:0},servedCount:0,lostCount:0,camShake:0,
 };
 const HEAT_RATE=[2.1,4.3,7.6];
 const HEAT_01=[0.35,0.65,1.0];
@@ -124,6 +125,7 @@ function serve(){
   S.orders=S.orders.filter(o=>o.uid!==active.uid);
   S.activeUid=S.orders.length?S.orders[0].uid:null;
   kitchen.served.visible=true;kitchen.sparkLevel=1;S.servedTimer=2.6;
+  if(quality==='SEMPURNA')S.camShake=0.5;
   if(quality==='SEMPURNA'){window.WS_AUDIO.perfect();}else window.WS_AUDIO.coin();
   window.WS_HUD.toast(`${quality==='SEMPURNA'?'⭐':'🍽'} ${active.recipe.name} untuk ${active.customer.name}: +🪙${coins}${spiceBonus?' (bumbu +8)':''} · Combo ×${S.combo}`,'good');
   clearWok();
@@ -308,11 +310,19 @@ function tick(){
   }
   // visuals
   const steamLevel=S.wokItems.length?Math.min(1,0.35+HEAT_01[S.heat]*0.4+S.cook/130*0.35+(S.stirring?0.2:0)):(SHOT?0.5:0.12);
-  kitchen.update(t,S.wokItems.length||SHOT?HEAT_01[S.heat]:0.35,steamLevel,S.stirring);
+  S.smokeLevel=((S.smokeLevel||0)+(((S.burnt?1:(S.cook>108?0.35:0))-(S.smokeLevel||0))*Math.min(1,dt*2.5)));
+  kitchen.update(t,S.wokItems.length||SHOT?HEAT_01[S.heat]:0.35,steamLevel,S.stirring,S.smokeLevel);
   ing3d.updateFlyers(dt);
   // chunks jump while stirring, settle otherwise; darken with cook
+  const cookF=Math.min(1,S.cook/125);
   kitchen.chunks.children.forEach(g=>g.children.forEach(m=>{
-    m.position.y=m.userData.baseY+(S.stirring?Math.abs(Math.sin(t*11+m.userData.phase))*0.075:0);}));
+    m.position.y=m.userData.baseY+(S.stirring?Math.abs(Math.sin(t*11+m.userData.phase))*0.085:0);
+    m.rotation.y+=S.stirring?dt*2.2:0;
+    if(m.userData.baseColor&&!m.userData.sharedMat){
+      if(!m.userData.ownMat){m.material=m.material.clone();m.userData.ownMat=true;}
+      const target=cookF<0.68?foodColDone:foodColBurnt;
+      const f=cookF<0.68?cookF/0.68*0.55:0.55+(cookF-0.68)/0.32*0.45;
+      m.material.color.copy(m.userData.baseColor).lerp(target,Math.min(0.92,f));}}));
   if(kitchen.wokFood.visible){
     const f=S.cook/125;
     kitchen.wokFood.material.color.copy(foodColRaw).lerp(f<0.7?foodColDone:foodColBurnt,f<0.7?f/0.7:(f-0.7)/0.3);
@@ -330,6 +340,8 @@ function tick(){
     camera.position.y+=(CAM_HOME.pos.y-mouseY*0.35-camera.position.y)*0.04;
     camera.lookAt(CAM_HOME.look);
   }
+  if(S.camShake>0){S.camShake-=dt;const amp=S.camShake*0.035;
+    camera.position.x+=Math.sin(t*47)*amp;camera.position.y+=Math.cos(t*53)*amp*0.7;}
   hudTimer-=dt;
   if(hudTimer<=0){hudTimer=0.12;window.WS_HUD.update(S);}
   if(frameCount++%45===0)renderer.shadowMap.needsUpdate=true;
@@ -342,5 +354,5 @@ tick();
 
 window.__warung={state:S,addIngredient,serve,trash,setHeat,armSpice,spawnOrder,
   start:()=>{window.WS_HUD.hideTutorial();startDay(1,false);},
-  setStir:v=>{S.stirring=!!v;},scene,camera,renderer,version:'1.0.0'};
+  setStir:v=>{S.stirring=!!v;},scene,camera,renderer,version:'2.0.0'};
 })();

@@ -23,49 +23,102 @@ function labelPlate(text,x,z,parent){
   m.position.set(x,1.16,z+0.40);m.rotation.x=-0.42;parent.add(m);return m;}
 function contents(id,x,z,parent,r){
   const g=new THREE.Group();g.position.set(x,1.24,z);parent.add(g);
-  const std=(color,rough)=>new THREE.MeshStandardMaterial({color,roughness:rough!==undefined?rough:0.7});
-  function add(mesh,px,py,pz){mesh.position.set(px,py,pz);mesh.castShadow=true;g.add(mesh);return mesh;}
+  const std=(color,rough,extra)=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:rough!==undefined?rough:0.7},extra||{}));
+  function add(mesh,px,py,pz){mesh.position.set(px,py,pz);mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);return mesh;}
+  // soft contact AO disc under contents
+  const aoTex=T.tex(T.softCircle());aoTex.wrapS=aoTex.wrapT=THREE.ClampToEdgeWrapping;
+  const ao=new THREE.Mesh(new THREE.CircleGeometry(0.30,24),
+    new THREE.MeshBasicMaterial({map:aoTex,transparent:true,opacity:0.42,depthWrite:false,color:0x1a0f06}));
+  ao.rotation.x=-Math.PI/2;ao.position.y=-0.135;g.add(ao);
   if(id==='nasi'){
-    const mound=add(new THREE.Mesh(new THREE.SphereGeometry(0.27,24,16),T.rice()),0,0.02,0);mound.scale.y=0.52;
-    for(let i=0;i<36;i++){const a=r()*6.28,rad=r()*0.22;
-      const grain=add(new THREE.Mesh(new THREE.CapsuleGeometry(0.012,0.045,3,6),std(0xf6f0dd,0.9)),
-        Math.cos(a)*rad,0.13-rad*0.32,Math.sin(a)*rad);grain.rotation.set(r()*3,r()*3,r()*3);}
+    const mound=add(new THREE.Mesh(new THREE.SphereGeometry(0.27,28,18),T.rice()),0,0.02,0);mound.scale.y=0.52;
+    const grainMat=std(0xf8f2e2,0.82),grainMat2=std(0xe9dec2,0.88);
+    for(let i=0;i<110;i++){const a=r()*6.28,rad=Math.sqrt(r())*0.235;
+      const grain=add(new THREE.Mesh(new THREE.CapsuleGeometry(0.0105,0.05,3,6),i%3?grainMat:grainMat2),
+        Math.cos(a)*rad,0.145-rad*rad*0.85,Math.sin(a)*rad);grain.rotation.set(r()*3,r()*3,r()*3);}
+    // a few steam-kissed fried shallots on top
+    for(let i=0;i<10;i++){const a=r()*6.28,rad=r()*0.13;
+      add(new THREE.Mesh(new THREE.TorusGeometry(0.02,0.007,6,12),std(0xb07a3a,0.6)),Math.cos(a)*rad,0.16,Math.sin(a)*rad)
+        .rotation.set(Math.PI/2,0,r()*3);}
   }else if(id==='mie'){
-    const mound=add(new THREE.Mesh(new THREE.SphereGeometry(0.27,24,16),T.noodle()),0,0.02,0);mound.scale.y=0.5;
-    for(let i=0;i<22;i++){const a=r()*6.28,rad=0.05+r()*0.17;
-      const loop=add(new THREE.Mesh(new THREE.TorusGeometry(0.055+r()*0.05,0.013,6,18),std(i%3?0xe0bc66:0xc9a24e,0.65)),
-        Math.cos(a)*rad,0.12-rad*0.25,Math.sin(a)*rad);
-      loop.rotation.set(Math.PI/2+(r()-0.5)*0.9,r()*3,r()*3);}
+    const mound=add(new THREE.Mesh(new THREE.SphereGeometry(0.27,28,18),T.noodle()),0,0.02,0);mound.scale.y=0.5;
+    const noodleMats=[std(0xe6c26e,0.55),std(0xd4ab52,0.6),std(0xf0d088,0.5)];
+    for(let i=0;i<46;i++){const a=r()*6.28,rad=0.03+Math.sqrt(r())*0.19;
+      // curly strand: small helix tube
+      const pts=[];for(let k=0;k<=8;k++){const t=k/8;pts.push(new THREE.Vector3((t-0.5)*0.16,Math.sin(t*12.6)*0.018,Math.cos(t*12.6)*0.018));}
+      const strand=add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),16,0.0115,6),noodleMats[i%3]),
+        Math.cos(a)*rad,0.125-rad*0.22,Math.sin(a)*rad);
+      strand.rotation.set((r()-0.5)*0.7,r()*3.14,(r()-0.5)*0.7);}
   }else if(id==='telur'){
     for(let i=0;i<5;i++){const a=i/5*6.28;
-      const egg=add(new THREE.Mesh(new THREE.SphereGeometry(0.105,18,14),std(i%2?0xe8d5ae:0xf0e2c4,0.5)),
-        Math.cos(a)*0.14,0.05,Math.sin(a)*0.14);egg.scale.y=1.22;egg.rotation.z=(r()-0.5)*0.5;}
-    const top=add(new THREE.Mesh(new THREE.SphereGeometry(0.105,18,14),std(0xf4e8cc,0.5)),0,0.15,0);top.scale.y=1.22;
+      const egg=add(new THREE.Mesh(new THREE.SphereGeometry(0.105,22,16),T.eggShell()),
+        Math.cos(a)*0.14,0.05,Math.sin(a)*0.14);egg.scale.set(0.92,1.24,0.92);egg.rotation.z=(r()-0.5)*0.5;}
+    const top=add(new THREE.Mesh(new THREE.SphereGeometry(0.105,22,16),T.eggShell()),0,0.15,0);top.scale.set(0.92,1.24,0.92);
+    // one cracked-open fried egg beside the shells: white + glossy yolk
+    const white=add(new THREE.Mesh(new THREE.CircleGeometry(0.13,20),std(0xf6efdd,0.45)),0.20,0.035,0.17);
+    white.rotation.x=-Math.PI/2;white.scale.set(1.25,0.85,1);
+    const yolk=add(new THREE.Mesh(new THREE.SphereGeometry(0.052,18,12),
+      std(0xe89a26,0.22,{emissive:0x5a2c04,emissiveIntensity:0.35})),0.20,0.055,0.17);yolk.scale.y=0.62;
   }else if(id==='ayam'){
-    for(let i=0;i<11;i++){const a=r()*6.28,rad=r()*0.18;
-      const piece=add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.075+r()*0.04,1),
-        std([0xc4906a,0xb07a4a,0xd0a075,0xa06a42][i%4],0.62)),Math.cos(a)*rad,0.05+r()*0.07,Math.sin(a)*rad);
-      piece.scale.y=0.75;piece.rotation.set(r()*3,r()*3,r()*3);}
+    const chick=T.chicken(),fat=std(0xeed9b4,0.5),bone=std(0xf0e6d2,0.7);
+    for(let i=0;i<13;i++){const a=r()*6.28,rad=Math.sqrt(r())*0.185;
+      const piece=add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.072+r()*0.042,2),chick),
+        Math.cos(a)*rad,0.05+r()*0.075,Math.sin(a)*rad);
+      piece.scale.set(1+r()*0.4,0.72,0.85+r()*0.3);piece.rotation.set(r()*3,r()*3,r()*3);
+      // fat cap + occasional bone tip
+      const cap=add(new THREE.Mesh(new THREE.SphereGeometry(0.045,12,9),fat),
+        piece.position.x+(r()-0.5)*0.05,piece.position.y+0.045,piece.position.z+(r()-0.5)*0.05);
+      cap.scale.set(1.3,0.45,1);cap.rotation.y=r()*3;
+      if(i%4===0){const b=add(new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.02,0.11,8),bone),
+        piece.position.x+0.06,piece.position.y+0.03,piece.position.z);b.rotation.z=1.1+r()*0.5;}}
   }else if(id==='cabai'){
-    for(let i=0;i<15;i++){const a=r()*6.28,rad=r()*0.18;
-      const ch=add(new THREE.Mesh(new THREE.ConeGeometry(0.032,0.24,9),std(i%4?0xa83424:0xc04a2a,0.42)),
-        Math.cos(a)*rad,0.06+r()*0.06,Math.sin(a)*rad);
-      ch.rotation.set(Math.PI/2+(r()-0.5)*0.8,r()*3,r()*3);}
+    const skin=T.chiliSkin(),stem=std(0x4c7040,0.8);
+    for(let i=0;i<17;i++){const a=r()*6.28,rad=Math.sqrt(r())*0.18;
+      // curved chili body via bent cone segments
+      const ch=new THREE.Group();ch.position.set(Math.cos(a)*rad,0.055+r()*0.065,Math.sin(a)*rad);
+      ch.rotation.set(Math.PI/2+(r()-0.5)*0.9,r()*3,r()*3);g.add(ch);
+      let px=0,py=0;
+      for(let seg=0;seg<4;seg++){const part=new THREE.Mesh(new THREE.ConeGeometry(0.034-seg*0.007,0.075,10),skin);
+        part.position.set(px,py+seg*0.055,0);part.rotation.z=seg*0.22;part.castShadow=true;ch.add(part);px+=seg*0.012;}
+      const st=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.02,0.07,8),stem);
+      st.position.set(-0.01,-0.05,0);st.rotation.z=0.5;ch.add(st);}
+    // sliced rings showing seeds
+    for(let i=0;i<7;i++){const ring=add(new THREE.Mesh(new THREE.TorusGeometry(0.026,0.011,8,16),skin),
+      (r()-0.5)*0.36,0.13,(r()-0.5)*0.36);ring.rotation.set(Math.PI/2+(r()-0.5),0,r()*3);
+      add(new THREE.Mesh(new THREE.CircleGeometry(0.02,10),std(0xf2dfae,0.8)),ring.position.x,ring.position.y+0.004,ring.position.z)
+        .rotation.x=-Math.PI/2;}
   }else if(id==='bawang'){
-    for(let i=0;i<12;i++){const a=r()*6.28,rad=r()*0.18;
-      const sh=add(new THREE.Mesh(new THREE.SphereGeometry(0.062+r()*0.025,14,11),
-        std([0x9a6a8a,0x8a5a7c,0xaa7a94,0xe2d3c8][i%4],0.55)),Math.cos(a)*rad,0.045+r()*0.06,Math.sin(a)*rad);
-      sh.scale.y=1.18;
-      add(new THREE.Mesh(new THREE.ConeGeometry(0.02,0.06,8),std(0x7a4a62,0.7)),sh.position.x,sh.position.y+0.085,sh.position.z);}
+    const skin=T.shallotSkin(),cut=std(0xe8d8e2,0.55);
+    for(let i=0;i<13;i++){const a=r()*6.28,rad=Math.sqrt(r())*0.18;
+      const sh=add(new THREE.Mesh(new THREE.SphereGeometry(0.06+r()*0.026,18,14),skin),
+        Math.cos(a)*rad,0.045+r()*0.06,Math.sin(a)*rad);
+      sh.scale.set(0.92,1.22,0.92);sh.rotation.z=(r()-0.5)*0.6;
+      // papery stripes
+      for(let sLine=0;sLine<3;sLine++){const stripe=add(new THREE.Mesh(new THREE.TorusGeometry(0.058,0.004,6,20),std(0xd8b8cc,0.7)),
+        sh.position.x,sh.position.y+(sLine-1)*0.035,sh.position.z);stripe.rotation.x=Math.PI/2;stripe.scale.set(1,1,0.6);}
+      add(new THREE.Mesh(new THREE.ConeGeometry(0.018,0.065,8),std(0x7a4a62,0.75)),sh.position.x,sh.position.y+0.09,sh.position.z);}
+    // halved shallot showing rings
+    const half=add(new THREE.Mesh(new THREE.SphereGeometry(0.065,18,12,0,Math.PI*2,0,Math.PI/2),cut),0.19,0.10,0.15);
+    half.rotation.x=Math.PI;
+    for(let ringI=1;ringI<=3;ringI++){const ring=add(new THREE.Mesh(new THREE.TorusGeometry(ringI*0.016,0.0035,6,20),std(0xb08aa4,0.6)),
+      0.19,0.105,0.15);ring.rotation.x=Math.PI/2;}
   }else if(id==='sayur'){
-    const mound=add(new THREE.Mesh(new THREE.SphereGeometry(0.27,20,14),T.leaf()),0,0.01,0);mound.scale.y=0.5;
-    for(let i=0;i<18;i++){const a=r()*6.28,rad=r()*0.2;
-      const leaf=add(new THREE.Mesh(new THREE.CircleGeometry(0.06+r()*0.045,7),
-        new THREE.MeshStandardMaterial({color:[0x5d8148,0x4c7040,0x7d9a58][i%3],roughness:0.85,side:THREE.DoubleSide})),
-        Math.cos(a)*rad,0.11-rad*0.28,Math.sin(a)*rad);
-      leaf.rotation.set(-Math.PI/2+(r()-0.5)*1.1,r()*3,r()*3);}
-    for(let i=0;i<6;i++)add(new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.018,12),std(0xc96a2e,0.6)),
-      (r()-0.5)*0.34,0.13,(r()-0.5)*0.34);
+    const mound=add(new THREE.Mesh(new THREE.SphereGeometry(0.27,24,16),T.leaf()),0,0.01,0);mound.scale.y=0.5;
+    const vein=T.leafVein();
+    for(let i=0;i<26;i++){const a=r()*6.28,rad=Math.sqrt(r())*0.21;
+      // veined leaf: bent plane
+      const geo=new THREE.PlaneGeometry(0.15,0.09,6,2),pos=geo.attributes.position;
+      for(let v=0;v<pos.count;v++){const px=pos.getX(v);pos.setZ(v,Math.sin((px/0.15+0.5)*Math.PI)*0.028);}
+      geo.computeVertexNormals();
+      const leaf=add(new THREE.Mesh(geo,vein),Math.cos(a)*rad,0.115-rad*0.26,Math.sin(a)*rad);
+      leaf.rotation.set(-Math.PI/2+(r()-0.5)*0.9,r()*3,r()*3);}
+    // carrot coins with ring detail + tomato wedges
+    for(let i=0;i<7;i++){const cx=(r()-0.5)*0.34,cz=(r()-0.5)*0.34;
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.037,0.037,0.02,16),std(0xc96a2e,0.5)),cx,0.135,cz);
+      const ring=add(new THREE.Mesh(new THREE.TorusGeometry(0.02,0.004,6,16),std(0xe89a52,0.55)),cx,0.147,cz);
+      ring.rotation.x=Math.PI/2;}
+    for(let i=0;i<4;i++){const wedge=add(new THREE.Mesh(new THREE.SphereGeometry(0.07,16,12,0,1.5,0.5,1.9),T.tomatoSkin()),
+      (r()-0.5)*0.3,0.12,(r()-0.5)*0.3);wedge.rotation.set(r()*3,r()*3,r()*3);}
   }
   return g;}
 function build(scene){
@@ -128,20 +181,41 @@ function build(scene){
     const ing=window.WS_DATA.ingredientById(id);
     const g=new THREE.Group();g.userData.ingredient=id;
     const rr=T.rng(id.length*131+id.charCodeAt(0)*17);
-    const mat=new THREE.MeshStandardMaterial({color:ing.color,roughness:0.6});
-    const mat2=new THREE.MeshStandardMaterial({color:new THREE.Color(ing.color).multiplyScalar(0.78),roughness:0.65});
-    for(let i=0;i<13;i++){
-      const a=rr()*6.28,rad=rr()*0.36;let mesh;
-      if(id==='cabai')mesh=new THREE.Mesh(new THREE.ConeGeometry(0.028,0.15,8),mat);
-      else if(id==='sayur')mesh=new THREE.Mesh(new THREE.CircleGeometry(0.055,7),
-        new THREE.MeshStandardMaterial({color:ing.color,roughness:0.85,side:THREE.DoubleSide}));
-      else if(id==='mie')mesh=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.014,6,16),mat);
-      else if(id==='kecap')mesh=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.012,14),
-        new THREE.MeshStandardMaterial({color:0x2c1608,roughness:0.15}));
-      else mesh=new THREE.Mesh(new THREE.IcosahedronGeometry((id==='nasi'?0.032:0.04)+rr()*0.028,1),i%3?mat:mat2);
-      mesh.position.set(Math.cos(a)*rad,0.01+rr()*0.035,Math.sin(a)*rad);
-      mesh.rotation.set(rr()*3,rr()*3,rr()*3);
-      mesh.castShadow=true;mesh.userData.baseY=mesh.position.y;mesh.userData.phase=rr()*6.28;
+    const std=(color,rough,extra)=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:rough},extra||{}));
+    const mats={
+      nasi:[std(0xf6f0dd,0.85),std(0xe9dec2,0.88)],
+      mie:[std(0xe6c26e,0.55),std(0xd4ab52,0.6)],
+      telur:[std(0xf6efdd,0.5),std(0xe89a26,0.3)],
+      ayam:[T.chicken(),std(0xeed9b4,0.5)],
+      cabai:[T.chiliSkin(),std(0xf2dfae,0.8)],
+      bawang:[T.shallotSkin(),std(0xe8d8e2,0.55)],
+      sayur:[T.leafVein(),std(0xc96a2e,0.5)],
+      kecap:[std(0x2c1608,0.12),std(0x3d2010,0.18)],
+    }[id]||[std(ing.color,0.6),std(ing.color,0.65)];
+    const count=id==='nasi'?42:id==='mie'?30:20;
+    for(let i=0;i<count;i++){
+      const a=rr()*6.28,rad=Math.sqrt(rr())*0.37;let mesh;
+      if(id==='nasi')mesh=new THREE.Mesh(new THREE.CapsuleGeometry(0.011,0.052,3,6),mats[i%2]);
+      else if(id==='mie'){const pts=[];for(let k=0;k<=8;k++){const t=k/8;pts.push(new THREE.Vector3((t-0.5)*0.17,Math.sin(t*12.6)*0.02,Math.cos(t*12.6)*0.02));}
+        mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),14,0.012,6),mats[i%2]);}
+      else if(id==='telur')mesh=i%3===0?new THREE.Mesh(new THREE.SphereGeometry(0.045,14,10),mats[1])
+        :new THREE.Mesh(new THREE.CircleGeometry(0.055+rr()*0.03,12),mats[0]);
+      else if(id==='cabai')mesh=i%4===0?new THREE.Mesh(new THREE.TorusGeometry(0.026,0.011,8,16),mats[0])
+        :new THREE.Mesh(new THREE.ConeGeometry(0.028,0.15,9),mats[0]);
+      else if(id==='sayur'){if(i%4===0)mesh=new THREE.Mesh(new THREE.CylinderGeometry(0.036,0.036,0.02,14),mats[1]);
+        else{const geo=new THREE.PlaneGeometry(0.14,0.085,6,2),pos=geo.attributes.position;
+          for(let v=0;v<pos.count;v++){const px=pos.getX(v);pos.setZ(v,Math.sin((px/0.14+0.5)*Math.PI)*0.026);}
+          geo.computeVertexNormals();mesh=new THREE.Mesh(geo,mats[0]);}}
+      else if(id==='kecap')mesh=new THREE.Mesh(new THREE.CylinderGeometry(0.06+rr()*0.05,0.06+rr()*0.05,0.012,16),mats[i%2]);
+      else if(id==='ayam')mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(0.042+rr()*0.03,2),i%5===0?mats[1]:mats[0]);
+      else mesh=new THREE.Mesh(new THREE.SphereGeometry(0.04+rr()*0.02,14,11),i%4===0?mats[1]:mats[0]);
+      mesh.position.set(Math.cos(a)*rad,0.012+rr()*0.04,Math.sin(a)*rad);
+      mesh.rotation.set(id==='telur'&&i%3!==0?-Math.PI/2+(rr()-0.5)*0.5:rr()*3,rr()*3,rr()*3);
+      if(id==='telur'&&i%3===0)mesh.scale.y=0.6;
+      mesh.castShadow=true;mesh.receiveShadow=true;
+      mesh.userData.baseY=mesh.position.y;mesh.userData.phase=rr()*6.28;
+      mesh.userData.baseColor=mesh.material.color?mesh.material.color.clone():new THREE.Color(0xffffff);
+      mesh.userData.sharedMat=!!mesh.material.map;
       g.add(mesh);}
     chunksGroup.add(g);return g;}
   return {hitMeshes,groups,flyToWok,updateFlyers,addChunks,POS};}
