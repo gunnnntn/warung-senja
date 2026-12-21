@@ -189,7 +189,7 @@ function build(scene){
 
   // ---------- TERRAIN / LAYOUT KOTA (dibangun dulu, rumah menyusul) ----------
   // tanah datar perkotaan: base beton-rumput redup seluas blok
-  const base=new THREE.Mesh(new THREE.PlaneGeometry(95,80),T.pastel(601,'#77805f',26,22));
+  const base=new THREE.Mesh(new THREE.PlaneGeometry(120,105),T.ground(34,30));
   base.rotation.x=-Math.PI/2;base.position.set(10,-0.04,1);base.receiveShadow=true;scene.add(base);
   // kavling: petak tanah jelas per zona (halaman paving/rumput + batas)
   LAYOUT.forEach(k=>{
@@ -921,14 +921,27 @@ function build(scene){
     cyl(0.04,0.04,1.25,T.woodDark(1,1),k.x+k.w/2-0.12,0.62,k.z-4.25,scene,8);
   }
 
-  // backdrop kota: ruko/rumah deret rapi jauh di ujung jalan + sisi belakang
-  // (menghadap jalan, di kavlingnya sendiri — bukan di jalan/gunung)
-  // menara jauh siluet kota (di tanah datar, bukan gunung)
-  [[-16,-34,15],[24,-38,19],[34,20,13],[-20,26,11]].forEach(t=>{
-    box(5.5,t[2],5.5,T.pastel(690,'#9aa4ac',3,8),t[0],t[2]/2,t[1]);
-    for(let fy=2;fy<t[2]-1;fy+=2.2)for(let fx=-1;fx<=1;fx++)
-      box(0.7,0.9,0.06,new THREE.MeshStandardMaterial({color:0x6a4a26,emissive:0xffa63e,emissiveIntensity:1.1,roughness:0.4}),
-        t[0]+fx*1.6,fy,t[1]+2.78,scene,false,false);});
+  // kampung tetangga jauh: deret rumah ber-atap genteng di lahan sendiri,
+  // bukan menara kotak kota (P2 unslop) — semua di luar kavling LAYOUT & jalan.
+  const farFacade=['#e8d9b4','#dfe3c8','#e6c9b8','#cfdde2','#ecd9a8'];
+  [[-19,-36,0],[-12.5,-38,1],[21,-39,2],[28,-37,3],[36,14,4],[37,22,0],[-21,24,1],[-22,32,2],[-4,-40,3],[12,-41,4]]
+  .forEach((t,i)=>{
+    const w=5.6+(i%3)*0.7,d=5.0,h=3.4+(i%4)*0.55;
+    box(w,h,d,T.pastel(690+i*7,farFacade[t[2]],3,2),t[0],h/2,t[1]);
+    roofPrism(t[0],t[1],w+0.3,d,h,h+1.5,T.roof(2,2));
+    for(let fx=-1;fx<=1;fx+=2)
+      box(0.75,0.95,0.06,new THREE.MeshStandardMaterial({color:0x6a4a26,emissive:0xffa63e,emissiveIntensity:1.1,roughness:0.4}),
+        t[0]+fx*w*0.26,1.7,t[1]+d/2+0.04,scene,false,false);
+    treeReal(t[0]+w/2+1.3,t[1]+1.2,0.95);});
+  // lahan sekeliling kampung: petak kebun/sawah bertekstur + pohon, mengisi
+  // tanah kosong coklat di aerial (di luar kavling x[-12.2,31.9] z[-32.3,33.6]).
+  const fieldCols=['#6d7f45','#7d8f4c','#87975a','#5d7042','#7a8452'];
+  [[-24,-16,16,20],[-25,6,14,16],[40,-14,16,22],[41,6,14,12],[-2,-44,34,9],[8,41,38,10],[-26,-34,12,10],[38,32,16,12]]
+  .forEach((f,i)=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(f[2],f[3]),
+      i%2?T.ground(7,7):T.pastel(720+i,fieldCols[i%5],8,8));
+    m.rotation.x=-Math.PI/2;m.position.set(f[0],-0.02,f[1]);m.receiveShadow=true;scene.add(m);
+    for(let j=0;j<3;j++)treeReal(f[0]+(r()-0.5)*(f[2]-3),f[1]+(r()-0.5)*(f[3]-3),0.9+r()*0.5);});
   // pohon peneduh tepi trotoar (di sudut kavling, tidak menutup akses)
   [[-12.5,-1],[15.5,-1],[21.5,1]].forEach(p=>{
     treeReal(roadX(p[0])+p[1]*3.85,p[0],1.0);});

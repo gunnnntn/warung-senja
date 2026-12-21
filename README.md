@@ -81,9 +81,10 @@ kamera TPP di luar (jalan `WASD`), kamera masak di dapur, `C` tetap.
 
 Buka `game/index.html` lewat server statis apa pun, mis.
 `python3 -m http.server -d game 8000` lalu kunjungi `http://localhost:8000`.
-Pose screenshot deterministik: `index.html?shot=1` … `?shot=7`
+Pose screenshot deterministik: `index.html?shot=1` … `?shot=8`
 (1 dapur, 2 luar rumah, 3 aerial, 4 jalan kampung, 5 lapangan,
-6 dialog/belanja Bu Lastri, 7 aerial lebar).
+6 dialog/belanja Bu Lastri, 7 aerial lebar, 8 close-up masak:
+api di bawah wajan + tangan koki memegang sutil).
 
 QA otomatis butuh server di port 8951:
 `python3 -m http.server -d game 8951`, lalu
@@ -130,6 +131,20 @@ autosave lokal, pause `P`/`Esc` dengan panel pengaturan volume/mute,
 mute `M`, kontrol sentuh jalan + interaksi di luar rumah, area jalan sampai
 lapangan/kebun/baris belakang, hubungan NPC dibatasi dan Bu Lastri memberi
 harga paket akrab setelah cukup akrab, dan panel toko menampilkan stok saat ini.
+
+## v7.1 — unslop P2: kampung tanpa menara kotak (2026-12-22)
+
+Backdrop kota lama dibersihkan: 8 menara kotak abu (4 di kampung, 4 di
+backdrop dapur) diganti deret rumah ber-atap genteng/dak + toren; jalan
+melintang backdrop dapur yang dulu memotong lapangan/kebun digeser ke
+utara jauh (z=-47,5) bersama deret rumah, pohon, lampu, dan tiangnya;
+tanah kosong coklat di aerial diisi petak kebun/lahan bertekstur +
+pohon di luar kavling. Semua emoji UI tersisa (toast, akhir hari,
+upgrade, tutorial, dialog, pelanggan) diganti label teks "koin" dsb.
+Target sentuh tombol utama minimal 44px di semua ukuran layar, font
+mikro 10,5px naik ke 12px. Pose QA baru `?shot=8` close-up masak
+memverifikasi api biru tetap di bawah wajan dan tangan koki terlihat.
+Laporan + before/after: `docs/unslop/2026-12-22-p2.md`.
 
 ## Struktur
 

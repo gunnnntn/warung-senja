@@ -141,7 +141,7 @@ function init(callbacks){
   // tutorial overlay
   const tut=el('div','overlay');tut.id='h-tutorial';
   tut.innerHTML=`<div class="card">
-    <h1>🍳 Warung Senja</h1>
+    <h1>Warung Senja</h1>
     <p class="sub">Dapur warung saat matahari terbenam. Layani pelanggan sebelum kesabaran mereka habis!</p>
     <ol>
       <li><b>Baca pesanan</b> di kiri — klik kartu untuk memilih pelanggan.</li>
@@ -151,7 +151,7 @@ function init(callbacks){
       <li>Capai target koin sebelum hari berakhir. Hari berikutnya: resep baru + upgrade dapur.</li>
     </ol>
     <p class="sub">Bonus: bumbu spesial (<b>B</b>) untuk tip ekstra · pesanan besar = bayaran dobel · combo berurutan menaikkan skor.</p>
-    <p class="sub">🧺 <b>Stok bahan berkurang</b> tiap masak. Kalau menipis, tekan <b>E</b> keluar rumah, menyeberang ke <b>Warung Sembako Bu Lastri</b>, beli bahan pakai koin, lalu pulang. Jalan di luar pakai <b>WASD</b>.</p>
+    <p class="sub"><b>Stok bahan berkurang</b> tiap masak. Kalau menipis, tekan <b>E</b> keluar rumah, menyeberang ke <b>Warung Sembako Bu Lastri</b>, beli bahan pakai koin, lalu pulang. Jalan di luar pakai <b>WASD</b>.</p>
     <button id="btn-start" class="big-btn">Mulai Masak ▶</button>
   </div>`;
   root.appendChild(tut);
@@ -164,7 +164,7 @@ function init(callbacks){
     <h1>⏸ Pause</h1>
     <p class="sub">Istirahat dulu. Hari, pesanan, dan masakan berhenti sementara.</p>
     <div class="settings-row">
-      <button id="btn-mute" class="dialog-btn">🔊 Suara nyala</button>
+      <button id="btn-mute" class="dialog-btn">Suara nyala</button>
       <label>Volume <input id="volume-range" type="range" min="0" max="100" value="50" aria-label="Volume suara"></label>
     </div>
     <button id="btn-resume" class="big-btn">Lanjut ▶</button>
@@ -173,7 +173,7 @@ function init(callbacks){
   root.appendChild(pause);
   const muteBtn=pause.querySelector('#btn-mute');
   const syncMute=()=>{const muted=window.WS_AUDIO&&window.WS_AUDIO.isMuted&&window.WS_AUDIO.isMuted();
-    muteBtn.textContent=muted?'🔇 Suara mati':'🔊 Suara nyala';};
+    muteBtn.textContent=muted?'Suara mati':'Suara nyala';};
   muteBtn.addEventListener('click',()=>{if(cb.onMute)cb.onMute();syncMute();});
   pause.querySelector('#volume-range').addEventListener('input',e=>{if(cb.onVolume)cb.onVolume(+e.target.value/100);});
   pause.querySelector('#btn-resume').addEventListener('click',()=>cb.onResume&&cb.onResume());
@@ -315,14 +315,14 @@ function showDayEnd(html,onButton){
 function hideDayEnd(){deactivateOverlay(els.day);els.day.classList.add('hidden');}
 function showDialog(npc,text,choices,onChoice){
   const refocus=els.dialog.contains(document.activeElement);
-  els.dialog.innerHTML=`<div class="dialog-name">💬 ${esc(npc.name)}</div>
+  els.dialog.innerHTML=`<div class="dialog-name">${esc(npc.name)}</div>
     <div class="dialog-role">${esc(npc.role)} · ${esc(npc.personality)}</div>
     <div class="dialog-text">${esc(text)}</div><div class="dialog-choices"></div>`;
   const wrap=els.dialog.querySelector('.dialog-choices');
   (choices||[]).forEach((c,i)=>{
     const b=el('button','dialog-btn',esc(c&&c.label));
     b.addEventListener('click',()=>onChoice(i));wrap.appendChild(b);});
-  const close=el('button','dialog-btn','Sampai jumpa! 👋');
+  const close=el('button','dialog-btn','Sampai jumpa!');
   close.addEventListener('click',()=>{hideDialog();if(onChoice)onChoice(-1);});
   wrap.appendChild(close);
   els.dialog.classList.remove('hidden');

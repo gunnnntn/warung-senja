@@ -54,15 +54,15 @@ function buildOutside(scene){
   // jalan utara, atap genteng/limas/dak, menara jauh. TIDAK ada gunung,
   // tidak ada rumah di tengah jalan/di lereng.
   const r=T.rng(2026);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(190,110),T.pastel(701,'#8d8a72',30,18));
-  ground.rotation.x=-Math.PI/2;ground.position.set(0,-0.05,-52);ground.receiveShadow=true;scene.add(ground);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(190,110),T.ground(36,20));
+  ground.rotation.x=-Math.PI/2;ground.position.set(0,-0.06,-62);ground.receiveShadow=true;scene.add(ground);
   // jalan utara melintang + trotoar + marka
   const road=new THREE.Mesh(new THREE.PlaneGeometry(120,4.6),T.asphalt(24,1));
-  road.rotation.x=-Math.PI/2;road.position.set(0,0.0,-13.5);road.receiveShadow=true;scene.add(road);
-  [-10.9,-16.1].forEach(z=>{
+  road.rotation.x=-Math.PI/2;road.position.set(0,0.0,-47.5);road.receiveShadow=true;scene.add(road);
+  [-44.9,-50.1].forEach(z=>{
     const walk=new THREE.Mesh(new THREE.PlaneGeometry(120,1.2),T.paving(28,1));
     walk.rotation.x=-Math.PI/2;walk.position.set(0,0.015,z);walk.receiveShadow=true;scene.add(walk);});
-  for(let x=-56;x<58;x+=4)box(1.8,0.014,0.16,std(0xe4ddc8,0.85),x,0.02,-13.5,scene,false,false);
+  for(let x=-56;x<58;x+=4)box(1.8,0.014,0.16,std(0xe4ddc8,0.85),x,0.02,-47.5,scene,false,false);
   const wallCols=['#e8d9b4','#dfe6da','#e8c8c0','#d9e2e8','#f0e6d2','#e3dcc8'];
   const winLit=new THREE.MeshStandardMaterial({color:0x6a4a26,emissive:0xffa63e,emissiveIntensity:1.6,roughness:0.4});
   const winDark=new THREE.MeshStandardMaterial({color:0x2c3840,roughness:0.15,metalness:0.4});
@@ -101,14 +101,16 @@ function buildOutside(scene){
   // deret seberang jalan utara (menghadap selatan ke kita), kavling rapi
   const rowA=[[-26,3.4,'pelana'],[-18.5,6.0,'dak'],[-11,3.4,'limas'],[-3.5,6.0,'pelana'],
               [4,3.4,'dak'],[11.5,6.0,'limas'],[19,3.4,'pelana'],[26.5,6.0,'dak']];
-  rowA.forEach((h,i)=>cityHouse(h[0],-21.5,6.6,h[1],5.6,true,h[2],710+i*7));
+  rowA.forEach((h,i)=>cityHouse(h[0],-55.5,6.6,h[1],5.6,true,h[2],710+i*7));
   // deret belakang lebih jauh + menara kota
   const rowB=[[-22,6.0,'limas'],[-13,9.0,'dak'],[-4,6.0,'pelana'],[5,9.0,'dak'],[14,6.0,'limas'],[23,9.0,'pelana']];
-  rowB.forEach((h,i)=>cityHouse(h[0],-31,7.4,h[1],6.2,true,h[2],760+i*7));
-  [[-34,-44,17],[30,-46,21],[44,-30,13],[-46,-28,12]].forEach(t=>{
-    box(6,t[2],6,T.pastel(790,'#9aa4ac',3,9),t[0],t[2]/2,t[1]);
-    for(let fy=2.4;fy<t[2]-1;fy+=2.4)for(let fx=-1;fx<=1;fx++)
-      box(0.8,1.0,0.06,winLit,t[0]+fx*1.8,fy,t[1]+3.04,scene,false,false);});
+  rowB.forEach((h,i)=>cityHouse(h[0],-65,7.4,h[1],6.2,true,h[2],760+i*7));
+  [[-34,-58,6],[30,-60,7.5],[44,-52,5.5],[-46,-54,6.5]].forEach((t,i)=>{
+    box(6.4,t[2],6,T.pastel(790+i*7,wallCols[i%wallCols.length],3,4),t[0],t[2]/2,t[1]);
+    box(6.9,0.32,6.5,T.pastel(795+i,'#d8c6a4',3,2),t[0],t[2]+0.16,t[1]); // dak + lisplang
+    cyl(0.5,0.5,0.85,std(0x2c4a6e,0.45,0.15),t[0]-1.6,t[2]+0.75,t[1],scene,18); // toren
+    for(let fy=1.8;fy<t[2]-0.6;fy+=2.4)for(let fx=-1;fx<=1;fx++)
+      box(0.8,1.0,0.06,winLit,t[0]+fx*1.9,fy,t[1]+3.04,scene,false,false);});
   // pohon peneduh trotoar + lampu jalan tepi (tidak menutup akses)
   const trunkMat=T.woodDark(1,2),leafMat=T.leaf();
   function tree(x,z,s){
@@ -124,29 +126,29 @@ function buildOutside(scene){
       blob.position.set((r()-0.5)*0.8,2.4+i*0.36,(r()-0.5)*0.8);
       blob.castShadow=true;g.add(blob);}
   }
-  [-24,-15,-6,3,12,21,30].forEach(x=>tree(x,-10.55,1.0+r()*0.25));
-  tree(-7.6,-7.5,1.05);tree(4.8,-7.5,1.0);
+  [-24,-15,-6,3,12,21,30].forEach(x=>tree(x,-44.55,1.0+r()*0.25));
+  tree(-7.6,-41.5,1.05);tree(4.8,-41.5,1.0);
   [-19,0,19].forEach(x=>{
-    cyl(0.06,0.09,5.2,T.iron(),x,2.6,-10.7,scene,10);
-    const arm=cyl(0.04,0.04,1.35,T.iron(),x,5.15,-11.3,scene,8);arm.rotation.x=Math.PI/2-0.16;
+    cyl(0.06,0.09,5.2,T.iron(),x,2.6,-44.7,scene,10);
+    const arm=cyl(0.04,0.04,1.35,T.iron(),x,5.15,-45.3,scene,8);arm.rotation.x=Math.PI/2-0.16;
     const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.11,14,10),
       new THREE.MeshStandardMaterial({color:0xfff2d0,emissive:0xffd98a,emissiveIntensity:2.6,roughness:0.3}));
-    bulb.position.set(x,5.02,-11.9);scene.add(bulb);});
+    bulb.position.set(x,5.02,-45.9);scene.add(bulb);});
   // kabel + tiang jarang di seberang (satu sisi, jarak wajar)
   const poleX=[-28,2,32];
   poleX.forEach(x=>{
-    cyl(0.09,0.12,7.6,std(0x6a625a,0.9),x,3.8,-16.6,scene,10);
-    box(1.5,0.09,0.09,T.woodDark(1,1),x,7.15,-16.6);});
+    cyl(0.09,0.12,7.6,std(0x6a625a,0.9),x,3.8,-50.6,scene,10);
+    box(1.5,0.09,0.09,T.woodDark(1,1),x,7.15,-50.6);});
   const cableMat=std(0x1c1a18,0.9);
   for(let i=0;i<poleX.length-1;i++)[-0.65,0,0.65].forEach(dx=>{
-    const a=new THREE.Vector3(poleX[i]+dx,7.15,-16.6),b=new THREE.Vector3(poleX[i+1]+dx,7.15,-16.6);
+    const a=new THREE.Vector3(poleX[i]+dx,7.15,-50.6),b=new THREE.Vector3(poleX[i+1]+dx,7.15,-50.6);
     const mid=a.clone().lerp(b,0.5);mid.y-=0.9;
     scene.add(new THREE.Mesh(new THREE.TubeGeometry(
       new THREE.QuadraticBezierCurve3(a,mid,b),24,0.022,6),cableMat));});
   const glowTex=T.tex(T.softCircle());glowTex.wrapS=glowTex.wrapT=THREE.ClampToEdgeWrapping;
   rowA.forEach(h=>{
     const sm=new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:0.42,depthWrite:false,color:0xffb45e});
-    const sp=new THREE.Sprite(sm);sp.position.set(h[0],1.7,-17.6);sp.scale.set(2.6,2.6,1);scene.add(sp);});
+    const sp=new THREE.Sprite(sm);sp.position.set(h[0],1.7,-51.6);sp.scale.set(2.6,2.6,1);scene.add(sp);});
 }
 
 

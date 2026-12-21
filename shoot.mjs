@@ -5,14 +5,14 @@ const exe='/home/hatch/workspace/makefun/.shot-tools/browsers/chromium_headless_
 const args=process.argv.slice(2);
 const known=new Set(['--play','--out','--w','--h']);
 for(let i=0;i<args.length;i++){const a=args[i];
-  if(/^[1-7]$/.test(a))continue;
+  if(/^[1-8]$/.test(a))continue;
   if(!known.has(a)){console.error('Argumen tidak dikenal: '+a);process.exit(2);}
   if(a!=='--play'){const v=args[++i];
     if(v===undefined||((a==='--w'||a==='--h')&&(!/^\d+$/.test(v)||+v<200||+v>4000))){
       console.error('Nilai tidak valid untuk '+a);process.exit(2);}}}
 const play=args.includes('--play');
 const poses=args.filter(a=>/^\d$/.test(a)).map(Number);
-const list=poses.length?poses:(play?[]:[1,2,3,4,5,6,7]);
+const list=poses.length?poses:(play?[]:[1,2,3,4,5,6,7,8]);
 const outDir=(args[args.indexOf('--out')+1]&&args.includes('--out'))?args[args.indexOf('--out')+1]:'/tmp/previews';
 const W=args.includes('--w')?+args[args.indexOf('--w')+1]:(play?800:960);
 const H=args.includes('--h')?+args[args.indexOf('--h')+1]:(play?500:600);
@@ -135,7 +135,7 @@ if(play){
       log.voiceTypes=Object.keys(window.WS_AUDIO.voiceTypes||{}).length;
       log.npcCount=W.hood.npcSpots.length;
       log.assertions={dialogBuyBlocked:log.dialogOpen===true&&log.hudDialog.dialog===true&&log.buyBlockedInDialog===true,
-        version:log.version==='7.0.0',
+        version:log.version==='7.1.0',
         layout:log.layoutAudit.residentHouses===14&&log.layoutAudit.totalBuildings===16&&log.layoutAudit.overlaps.length===0&&log.layoutAudit.roadViolations.length===0&&log.layoutAudit.fieldOverlaps.length===0,
         hudKitchen:log.hudKitchen.bottom&&log.hudKitchen.ingredients&&log.hudKitchen.recipe&&log.hudKitchen.orders&&!log.hudKitchen.compact,
         hudOutside:!log.hudOutside.bottom&&!log.hudOutside.ingredients&&!log.hudOutside.recipe&&!log.hudOutside.orders&&log.hudOutside.compact,

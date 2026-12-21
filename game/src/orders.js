@@ -19,14 +19,14 @@ const RECIPES=[
   {id:'rendang',name:'Rendang',     unlockDay:4, price:28, items:['ayam','cabai','bawang','kecap','sayur']},
 ];
 const CUSTOMERS=[
-  {name:'Bu Sari',   kind:'sabar',  patience:1.35, tip:1.0,  emoji:'🧕'},
-  {name:'Pak Budi',  kind:'sabar',  patience:1.25, tip:1.0,  emoji:'👨'},
-  {name:'Mbak Rina', kind:'normal', patience:1.0,  tip:1.15, emoji:'👩'},
-  {name:'Mas Dedi',  kind:'normal', patience:1.0,  tip:1.1,  emoji:'🧑'},
-  {name:'Kak Tia',   kind:'buru',   patience:0.62, tip:1.7,  emoji:'👧'},
-  {name:'Bang Jo',   kind:'buru',   patience:0.7,  tip:1.55, emoji:'🧔'},
-  {name:'Nek Lastri',kind:'sabar',  patience:1.5,  tip:0.95, emoji:'👵'},
-  {name:'Dek Fajar', kind:'normal', patience:0.95, tip:1.2,  emoji:'👦'},
+  {name:'Bu Sari',   kind:'sabar',  patience:1.35, tip:1.0},
+  {name:'Pak Budi',  kind:'sabar',  patience:1.25, tip:1.0},
+  {name:'Mbak Rina', kind:'normal', patience:1.0,  tip:1.15},
+  {name:'Mas Dedi',  kind:'normal', patience:1.0,  tip:1.1},
+  {name:'Kak Tia',   kind:'buru',   patience:0.62, tip:1.7},
+  {name:'Bang Jo',   kind:'buru',   patience:0.7,  tip:1.55},
+  {name:'Nek Lastri',kind:'sabar',  patience:1.5,  tip:0.95},
+  {name:'Dek Fajar', kind:'normal', patience:0.95, tip:1.2},
 ];
 let orderSeq=0;
 function makeOrder(day,rng,force){

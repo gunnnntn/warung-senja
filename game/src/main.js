@@ -53,7 +53,7 @@ function setCam(mode){
   camMode=mode==='tpp'?'tpp':'fp';
   const c=camMode==='tpp'?CAM_TPP:CAM_FP;
   camera.position.copy(c.pos);camera.lookAt(c.look);
-  window.WS_HUD.toast(camMode==='tpp'?'🎥 Kamera TPP — koki terlihat seluruh badan':'🎥 Kamera dekat — tangan memasak');
+  window.WS_HUD.toast(camMode==='tpp'?'Kamera TPP — koki terlihat seluruh badan':'Kamera dekat — tangan memasak');
 }
 
 // ---- game state ----
@@ -93,7 +93,7 @@ function setPaused(v,announce){
   S.paused=!!v;S.stirring=false;if(S.paused)clearWokHold();
   if(S.paused){window.WS_AUDIO.setSizzle(0);window.WS_AUDIO.cancelSpeech();}
   if(window.WS_HUD.setPaused)window.WS_HUD.setPaused(S.paused);
-  if(announce)window.WS_HUD.toast(S.paused?'⏸ Pause — P/Esc lanjut':'▶ Lanjut');
+  if(announce)window.WS_HUD.toast(S.paused?'Pause — P/Esc lanjut':'Lanjut');
   return S.paused;
 }
 
@@ -103,7 +103,7 @@ function spawnOrder(force){
   S.orders.push(o);
   if(!S.activeUid)S.activeUid=o.uid;
   if(S.playing){window.WS_AUDIO.bell();
-    window.WS_HUD.toast(`${o.customer.emoji} ${o.customer.name} pesan ${o.recipe.name}${o.big?' (BESAR!)':''}`);}
+    window.WS_HUD.toast(`${o.customer.name} pesan ${o.recipe.name}${o.big?' (BESAR!)':''}`);}
   return o;
 }
 function clearWok(){
@@ -134,7 +134,7 @@ function addIngredient(id){
     return false;}
   if(S.stock[id]<=0){
     window.WS_AUDIO.error();
-    window.WS_HUD.toast(`🧺 Stok ${ing.name} habis! Tekan E keluar, beli di Warung Sembako seberang`,'bad');
+    window.WS_HUD.toast(`Stok ${ing.name} habis! Tekan E keluar, beli di Warung Sembako seberang`,'bad');
     return false;}
   S.stock[id]--;
   S.wokItems.push(id);
@@ -158,7 +158,7 @@ function armSpice(){
   if(S.spice<=0){window.WS_HUD.toast('Bumbu spesial habis hari ini','warn');window.WS_AUDIO.error();return;}
   if(!S.wokItems.length){window.WS_HUD.toast('Masukkan bahan dulu, baru bumbu spesial','warn');return;}
   S.spice--;S.spiceArmed=true;window.WS_AUDIO.bell();autosave();
-  window.WS_HUD.toast('🌶 Bumbu spesial aktif — bonus koin kalau matang sempurna!','good');
+  window.WS_HUD.toast('Bumbu spesial spesial aktif — bonus koin kalau matang sempurna!','good');
 }
 function serve(){if(!S.playing||S.paused)return false;
   if(S.mode!=='kitchen')return false;
@@ -192,7 +192,7 @@ function serve(){if(!S.playing||S.paused)return false;
   kitchen.served.visible=true;kitchen.sparkLevel=1;S.servedTimer=2.6;chef.trigger('serve');
   if(quality==='SEMPURNA')S.camShake=0.5;
   if(quality==='SEMPURNA'){window.WS_AUDIO.perfect();}else window.WS_AUDIO.coin();
-  window.WS_HUD.toast(`${quality==='SEMPURNA'?'⭐':'🍽'} ${active.recipe.name} untuk ${active.customer.name}: +🪙${coins}${spiceBonus?' (bumbu +8)':''} · Combo ×${S.combo}`,'good');
+  window.WS_HUD.toast(`${quality==='SEMPURNA'?'SEMPURNA — ':''}${active.recipe.name} untuk ${active.customer.name}: +${coins} koin${spiceBonus?' (bumbu +8)':''} · Combo ×${S.combo}`,'good');
   clearWok();autosave();
   if(S.playing&&S.orders.length<2)S.spawnTimer=Math.min(S.spawnTimer,2.5);
   return true;
@@ -217,8 +217,8 @@ function startDay(day,keepCoins){
   spawnOrder();spawnOrder();
   S.playing=true;autosave();
   const unlocked=window.WS_DATA.RECIPES.filter(r=>r.unlockDay===day&&day>1);
-  window.WS_HUD.toast(unlocked.length?`🌅 Hari ${day} — resep baru: ${unlocked.map(r=>r.name).join(', ')}! Target 🪙${S.target}`
-    :`🌅 Hari ${day} dimulai — target 🪙${S.target}`,'good');
+  window.WS_HUD.toast(unlocked.length?`Hari ${day} — resep baru: ${unlocked.map(r=>r.name).join(', ')}! Target ${S.target} koin`
+    :`Hari ${day} dimulai — target ${S.target} koin`,'good');
 }
 function endDay(){
   journeyGen++;clearKeys();clearWokHold();
@@ -229,15 +229,15 @@ function endDay(){
     const upBtn=(act,icon,name,desc,cost,lvl)=>
       `<button class="upgrade" data-act="${act}" ${S.coins<cost?'disabled':''}>
         <span class="up-icon">${icon}</span><b>${name}</b> <span class="dim">Lv.${lvl}</span><br>
-        <span class="dim">${desc}</span><br>🪙 ${cost}</button>`;
+        <span class="dim">${desc}</span><br>${cost} koin</button>`;
     window.WS_HUD.showDayEnd(`
-      <h1>🌇 Hari ${S.day} Selesai!</h1>
-      <p class="sub">Terkumpul <b>🪙${S.earnedToday}</b> dari target ${S.target} · ${S.servedToday} sajian hari ini · combo terbaik hari ini ×${S.bestComboToday}</p>
-      <p><b>Pilih satu upgrade dapur</b> (saldo 🪙${S.coins}), atau langsung lanjut:</p>
+      <h1>Hari ${S.day} Selesai!</h1>
+      <p class="sub">Terkumpul <b>${S.earnedToday} koin</b> dari target ${S.target} · ${S.servedToday} sajian hari ini · combo terbaik hari ini ×${S.bestComboToday}</p>
+      <p><b>Pilih satu upgrade dapur</b> (saldo ${S.coins} koin), atau langsung lanjut:</p>
       <div class="upgrades">
-        ${upBtn('up-kompor','🔥','Kompor Cepat','Masak +18% lebih cepat',40,S.upgrades.kompor)}
-        ${upBtn('up-sabar','🪑','Kursi Nyaman','Kesabaran pelanggan +20%',40,S.upgrades.sabar)}
-        ${upBtn('up-tip','✨','Pelayanan Ramah','Tip koin +20%',50,S.upgrades.tip)}
+        ${upBtn('up-kompor','Api','Kompor Cepat','Masak +18% lebih cepat',40,S.upgrades.kompor)}
+        ${upBtn('up-sabar','Kursi','Kursi Nyaman','Kesabaran pelanggan +20%',40,S.upgrades.sabar)}
+        ${upBtn('up-tip','Ramah','Pelayanan Ramah','Tip koin +20%',50,S.upgrades.tip)}
       </div>
       ${nextUnlock.length?`<p class="sub">Besok resep baru terbuka: <b>${nextUnlock.map(r=>r.name).join(', ')}</b></p>`:''}
       <button class="big-btn" data-act="next">Hari ${S.day+1} ▶</button>`,
@@ -247,8 +247,8 @@ function endDay(){
         startDay(S.day+1,true);});
   }else{
     window.WS_HUD.showDayEnd(`
-      <h1>🌙 Hari ${S.day} Berakhir</h1>
-      <p class="sub">Terkumpul <b>🪙${S.earnedToday}</b> dari target ${S.target} — belum tercapai.</p>
+      <h1>Hari ${S.day} Berakhir</h1>
+      <p class="sub">Terkumpul <b>${S.earnedToday} koin</b> dari target ${S.target} — belum tercapai.</p>
       <p class="sub">Tips: api tinggi + aduk terus lebih cepat, tapi jangan sampai gosong. Sajikan di zona hijau untuk combo.</p>
       <button class="big-btn" data-act="retry">Ulangi Hari ${S.day} ↺</button>
       <button class="big-btn ghost" data-act="restart">Mulai dari Hari 1</button>`,
@@ -266,10 +266,10 @@ function goOut(){
     hood.doorTarget=-1.95;window.WS_AUDIO.door();
     delayGame(650,()=>{queuePath([[7.7,2.6],[8.72,2.6],[9.4,2.6]],()=>{
       S.mode='outside';window.WS_HUD.update(S);
-      window.WS_HUD.toast('🚪 Di luar! Jalan WASD menyeberang ke Warung Sembako Bu Lastri','good');
+      window.WS_HUD.toast('Di luar! Jalan WASD menyeberang ke Warung Sembako Bu Lastri','good');
     });});
   });
-  window.WS_HUD.toast('🚶 Keluar rumah beli bahan…');
+  window.WS_HUD.toast('Keluar rumah beli bahan…');
   return true;
 }
 function goToShop(){
@@ -290,7 +290,7 @@ function returnHome(){
     delayGame(650,()=>{queuePath([[6.4,2.6],[4.4,2.2],[2.02,1.38]],()=>{
       hood.doorTarget=0;window.WS_AUDIO.door();
       S.mode='kitchen';chefPos.rotY=0.58;S.carrying=false;hood.bag.visible=false;window.WS_HUD.update(S);
-      window.WS_HUD.toast('🏠 Pulang! Stok terisi, lanjut masak','good');
+      window.WS_HUD.toast('Pulang! Stok terisi, lanjut masak','good');
     });});
   });
   return true;
@@ -301,11 +301,11 @@ function buyIngredient(id,force){
   if(!force&&!S.nearShop){window.WS_HUD.toast('Dekati etalase warung dulu untuk beli','warn');return false;}
   const cost=S.prices[id];
   if(S.coins<cost){window.WS_AUDIO.error();
-    window.WS_HUD.toast(`Koin kurang! ${window.WS_DATA.ingredientById(id).name} butuh 🪙${cost}, saldo 🪙${S.coins}`,'bad');
+    window.WS_HUD.toast(`Koin kurang! ${window.WS_DATA.ingredientById(id).name} butuh ${cost} koin, saldo ${S.coins} koin`,'bad');
     return false;}
   S.coins-=cost;S.stock[id]=Math.min(999,S.stock[id]+3);S.carrying=true;hood.bag.visible=true;
   hood.owner.trigger('serve');window.WS_AUDIO.buy();autosave();
-  window.WS_HUD.toast(`🛍 Beli ${window.WS_DATA.ingredientById(id).name} +3 (stok ${S.stock[id]}) — 🪙${cost}. Kata Bu Lastri: "Makasih, Nak!"`,'good');
+  window.WS_HUD.toast(`Beli ${window.WS_DATA.ingredientById(id).name} +3 (stok ${S.stock[id]}) — ${cost} koin. Kata Bu Lastri: "Makasih, Nak!"`,'good');
   return true;
 }
 function buyPack(force){
@@ -313,11 +313,11 @@ function buyPack(force){
   if(!force&&!S.nearShop){window.WS_HUD.toast('Dekati etalase warung dulu untuk beli','warn');return false;}
   const price=packPrice();
   if(S.coins<price){window.WS_AUDIO.error();
-    window.WS_HUD.toast(`Koin kurang! Paket semua bahan 🪙${price}, saldo 🪙${S.coins}`,'bad');return false;}
+    window.WS_HUD.toast(`Koin kurang! Paket semua bahan ${price} koin, saldo ${S.coins} koin`,'bad');return false;}
   S.coins-=price;Object.keys(S.stock).forEach(k=>S.stock[k]=Math.min(999,S.stock[k]+3));
   S.carrying=true;hood.bag.visible=true;
   hood.owner.trigger('serve');window.WS_AUDIO.buy();autosave();
-  window.WS_HUD.toast(`🛍 Paket semua bahan +3 dibeli — 🪙${price}${price<18?' (harga akrab Bu Lastri)':''}. Kata Bu Lastri: "Laris manis ya warungnya!"`,'good');
+  window.WS_HUD.toast(`Paket semua bahan +3 dibeli — ${price} koin${price<18?' (harga akrab Bu Lastri)':''}. Kata Bu Lastri: "Laris manis ya warungnya!"`,'good');
   return true;
 }
 function nearestNpc(){
@@ -443,13 +443,13 @@ addEventListener('keydown',ev=>{
   const overlay=document.querySelector('.overlay:not(.hidden)');
   if(overlay){Object.keys(keys).forEach(x=>keys[x]=false);S.stirring=false;
     if(S.paused&&(k==='p'||k==='escape')&&!ev.repeat){setPaused(false,true);return;}
-    if(k==='m'&&!ev.repeat){window.WS_HUD.toast(window.WS_AUDIO.toggleMute()?'🔇 Suara mati':'🔊 Suara nyala');if(window.WS_HUD.syncMute)window.WS_HUD.syncMute();}
+    if(k==='m'&&!ev.repeat){window.WS_HUD.toast(window.WS_AUDIO.toggleMute()?'Suara mati':'Suara nyala');if(window.WS_HUD.syncMute)window.WS_HUD.syncMute();}
     return;}
   keys[k]=true;
   if(ev.repeat)return;
   if(k==='escape'&&S.dialogOpen&&!S.paused){closeDialog();return;}
   if(k==='p'||k==='escape'){if(!S.playing)return;Object.keys(keys).forEach(x=>keys[x]=false);setPaused(!S.paused,true);return;}
-  if(k==='m'){window.WS_HUD.toast(window.WS_AUDIO.toggleMute()?'🔇 Suara mati':'🔊 Suara nyala');return;}
+  if(k==='m'){window.WS_HUD.toast(window.WS_AUDIO.toggleMute()?'Suara mati':'Suara nyala');return;}
   if(!S.playing||S.paused)return;
   window.WS_AUDIO.unlock();
   const ing=window.WS_DATA.INGREDIENTS.find(i=>i.key===k);
@@ -463,7 +463,7 @@ addEventListener('keydown',ev=>{
   else if(k==='x')trash();
   else if(k==='b')armSpice();
   else if(k==='c'&&S.mode==='kitchen')setCam(camMode==='tpp'?'fp':'tpp');
-  else if(k==='m')window.WS_HUD.toast(window.WS_AUDIO.toggleMute()?'🔇 Suara mati':'🔊 Suara nyala');
+  else if(k==='m')window.WS_HUD.toast(window.WS_AUDIO.toggleMute()?'Suara mati':'Suara nyala');
 
 });
 addEventListener('blur',()=>{clearKeys();clearWokHold();S.stirring=false;if(S.playing&&!S.paused)setPaused(true);});
@@ -478,10 +478,10 @@ addEventListener('resize',()=>{
 // ---- deterministic shot poses ----
 function setupShot(n){
   window.WS_HUD.hideTutorial();
-  S.playing=false;S.day=n>=4?3:2;S.target=targetForDay(S.day);
-  S.coins=[0,132,148,176,205,228,176,176][n];S.earnedToday=[0,64,72,96,110,118,96,96][n];
-  S.score=[0,1240,1380,1960,2310,2540,1960,1960][n];S.combo=[0,2,3,4,4,3,4,4][n];S.spice=2;
-  S.dayTimeLeft=[150,96,84,61,47,38,61,61][n];
+  S.playing=false;S.day=(n>=4&&n!==8)?3:2;S.target=targetForDay(S.day);
+  S.coins=[0,132,148,176,205,228,176,176,132][n];S.earnedToday=[0,64,72,96,110,118,96,96,64][n];
+  S.score=[0,1240,1380,1960,2310,2540,1960,1960,1240][n];S.combo=[0,2,3,4,4,3,4,4,2][n];S.spice=2;
+  S.dayTimeLeft=[150,96,84,61,47,38,61,61,96][n];
   const R=id=>window.WS_DATA.recipeById(id),C=i=>window.WS_DATA.CUSTOMERS[i];
   spawnOrder({recipe:R('nasgor'),customer:C(2)});
   spawnOrder({recipe:R('miegor'),customer:C(4)});
@@ -500,9 +500,10 @@ function setupShot(n){
     5:{pos:[7.5,13,-8],look:[-0.5,0,-19.5]},        // lapangan kampung
     6:{pos:[8.0,3.5,8.9],look:[13.9,1.55,2.3]},         // dialog + belanja Bu Lastri
     7:{pos:[10.5,25,35],look:[10.5,0,-11]},              // aerial lebar 14 rumah warga
+    8:{pos:[0.15,2.1,2.35],look:[1.9,1.32,0.3]},        // close-up masak: api di bawah wajan + tangan koki
   };
   if(n===3||n===5||n===7)camMode='tpp';
-  if(n===1){fillWok(['nasi','telur','ayam','cabai','kecap'],64,2);S.stirring=true;
+  if(n===1||n===8){fillWok(['nasi','telur','ayam','cabai','kecap'],64,2);S.stirring=true;
     S.objective='';S.prompt='';}
   if(n===2){fillWok(['nasi','telur'],30,1);
     S.mode='outside';S.moving=true;S.carrying=false;
@@ -564,7 +565,7 @@ function tick(){
       if(o.patience<=0){
         S.orders.splice(i,1);S.lostCount++;S.lostToday++;S.combo=0;S.score=Math.max(0,S.score-30);autosave();
         window.WS_AUDIO.leave();
-        window.WS_HUD.toast(`😤 ${o.customer.name} pergi — kesabaran habis! (-30)`,'bad');
+        window.WS_HUD.toast(`${o.customer.name} pergi — kesabaran habis! (-30)`,'bad');
         if(S.activeUid===o.uid)S.activeUid=S.orders.length?S.orders[0].uid:null;
         if(!S.orders.length)S.spawnTimer=Math.min(S.spawnTimer,2.5);
       }}
@@ -576,7 +577,7 @@ function tick(){
       if(!complete)rate*=0.55;
       S.cook+=rate*dt;
       if(S.cook>=125){S.cook=125;S.burnt=true;S.combo=0;window.WS_AUDIO.burnt();
-        window.WS_HUD.toast('🔥 GOSONG! Buang dengan X dan masak ulang','bad');}
+        window.WS_HUD.toast('GOSONG! Buang dengan X dan masak ulang','bad');}
     }
     if(S.servedTimer>0){S.servedTimer-=dt;if(S.servedTimer<=0){kitchen.served.visible=false;kitchen.sparkLevel=0;}}
     // sizzle audio follows heat + stirring + food in wok
@@ -731,5 +732,5 @@ tick();
 window.__warung={state:S,addIngredient,serve,trash,setHeat,armSpice,spawnOrder,
   goOut,goToShop,returnHome,buyIngredient,buyPack,interact,talkTo,nearestNpc,chefPos,hood,
   start:()=>{window.WS_HUD.hideTutorial();startDay(1,false);},closeDialog,
-  setStir:v=>{S.stirring=!!v;},setCam,autosave,loadSave,getCam:()=>camMode,chef,scene,camera,renderer,version:'7.0.0'};
+  setStir:v=>{S.stirring=!!v;},setCam,autosave,loadSave,getCam:()=>camMode,chef,scene,camera,renderer,version:'7.1.0'};
 })();
