@@ -503,29 +503,29 @@ function setupShot(n){
   };
   if(n===3||n===5||n===7)camMode='tpp';
   if(n===1){fillWok(['nasi','telur','ayam','cabai','kecap'],64,2);S.stirring=true;
-    S.objective='🍳 Layani pesanan · stok aman';S.prompt='Tekan <b>E</b> untuk keluar beli bahan';}
+    S.objective='';S.prompt='';}
   if(n===2){fillWok(['nasi','telur'],30,1);
     S.mode='outside';S.moving=true;S.carrying=false;
     chefPos.x=9.15;chefPos.z=4.35;chefPos.rotY=-Math.PI/2+0.5;
     hood.doorTarget=-1.95;hood.doorAngle=-1.95;
-    S.objective='🏠 Rumah kita: tangga di dalam, pintu balkon lantai 2 — fasad bersih';
+    S.objective='Rumah kita';
     S.prompt='Jalan <b>WASD</b> ke warung seberang';}
   if(n===3){fillWok(['mie','telur'],24,1);
     S.mode='outside';S.moving=true;S.nearShop=false;
     chefPos.x=10.85;chefPos.z=12.8;chefPos.rotY=0;
     S.stock={nasi:1,mie:2,telur:0,ayam:1,cabai:2,bawang:3,sayur:1,kecap:2};
-    S.objective='🗺 Kampung: 14 rumah warga, lapangan, kebun, gang, jarak antar-rumah';
+    S.objective='Kampung Senja';
     S.prompt='Tekan <b>E</b> dekat warga untuk ngobrol';}
   if(n===4){fillWok(['nasi','telur','ayam'],40,1);
     S.mode='outside';S.moving=true;S.carrying=true;
     chefPos.x=10.55;chefPos.z=2.6;chefPos.rotY=Math.PI/2;
     hood.bag.visible=true;
-    S.objective='🌇 Blok kota senja: jalan berkelok, kavling rapi, rumah NPC + warung';
+    S.objective='Jalan Kampung Senja';
     S.prompt='Jalan <b>WASD</b> pulang';}
   if(n===5){fillWok(['mie','telur'],24,1);
     S.mode='outside';S.moving=true;S.nearShop=false;
     chefPos.x=6.4;chefPos.z=-13.8;chefPos.rotY=-Math.PI/2;
-    S.objective='⚽ Lapangan kampung: anak-anak bermain, bangku penonton, pohon peneduh';
+    S.objective='Lapangan RT 03';
     S.prompt='Jalan <b>WASD</b> keliling kampung';}
   if(n===6){fillWok(['mie','telur'],24,1);
     S.mode='outside';S.moving=false;S.nearShop=true;S.carrying=true;
@@ -533,14 +533,14 @@ function setupShot(n){
     hood.owner.trigger('serve');hood.bag.visible=true;
     hood.bag.position.set(13.15,1.05,2.6);
     S.stock={nasi:4,mie:5,telur:3,ayam:4,cabai:5,bawang:6,sayur:4,kecap:5};
-    S.objective='🛍 Bahan terbeli dari Bu Lastri — stok terisi lagi';
+    S.objective='Warung Sembako Bu Lastri';
     S.prompt='Pulang lewat gerbang, tekan <b>E</b> masuk rumah';
     const lastri=window.WS_NPCS.byId('lastri');
     window.WS_HUD.showDialog(lastri,'Nah gitu dong, kantongnya penuh. Hati-hati nyeberangnya ya, Nak. Masak yang enak!',lastri.choices,()=>{});}
   if(n===7){fillWok(['mie','telur'],24,1);
     S.mode='outside';S.moving=true;S.nearShop=false;
     chefPos.x=10.55;chefPos.z=14.5;chefPos.rotY=0;
-    S.objective='🗺 Kampung hidup: rumah beda warna, kebun, gang, lapangan, pekarangan';
+    S.objective='Kampung Senja';
     S.prompt='Tekan <b>E</b> dekat warga untuk ngobrol';}
   const p=poses[n]||poses[1];
   camera.position.set(...p.pos);camera.lookAt(...p.look);
@@ -656,27 +656,25 @@ function tick(){
   const lowStock=Object.keys(S.stock).filter(k=>S.stock[k]<=2);
   if(SHOT){/* poses set objective/prompt */}
   else if(S.mode==='kitchen'){
-    S.prompt=S.playing?'Tekan <b>E</b> untuk keluar beli bahan':'';
-    S.objective=lowStock.length?`🧺 Stok menipis: ${lowStock.map(k=>window.WS_DATA.ingredientById(k).name).join(', ')} — beli di warung seberang (E)`
-      :'🍳 Layani pesanan · stok aman';
+    S.prompt=(S.playing&&lowStock.length)?'Tekan <b>E</b> untuk keluar beli bahan':'';
+    S.objective=lowStock.length?`Stok menipis: ${lowStock.map(k=>window.WS_DATA.ingredientById(k).name).join(', ')} — beli di warung seberang (E)` :'';
     hood.setMarker(7.0,2.6,lowStock.length>0&&S.playing);
   }else if(S.dialogOpen){
     S.prompt='Tekan <b>E</b>/<b>Esc</b> tutup obrolan';
-    S.objective='💬 Lagi ngobrol sama warga';
+    S.objective='';
     hood.setMarker(12.55,2.6,false);
   }else if(S.mode==='outside'&&S.nearShop){
     const npcNear=nearestNpc();
-    S.prompt=npcNear?`Tekan <b>E</b> ngobrol ${npcNear.data.name} · <b>F</b> beli Paket +3 (🪙${packPrice()})`
-      :`Tekan <b>F</b> beli Paket +3 (🪙${packPrice()}) · atau klik daftar`;
-    S.objective='🏪 Di Warung Sembako Bu Lastri — beli bahan, lalu pulang lewat gerbang';
+    S.prompt=npcNear?`Tekan <b>E</b> ngobrol ${npcNear.data.name} · <b>F</b> beli Paket +3 (${packPrice()} koin)`
+      :`Tekan <b>F</b> beli Paket +3 (${packPrice()} koin) · atau klik daftar`;
+    S.objective='Warung Sembako Bu Lastri';
     hood.setMarker(12.55,2.6,false);
   }else if(S.mode!=='kitchen'){
     const npcNear=nearestNpc();
     const nearGate=Math.hypot(chefPos.x-8.72,chefPos.z-2.6)<1.7;
     S.prompt=npcNear?`Tekan <b>E</b> ngobrol sama ${npcNear.data.name}`
       :(nearGate?'Tekan <b>E</b> masuk rumah':'Jalan <b>WASD</b> keliling kampung · gerbang rumah di seberang warung');
-    S.objective=S.carrying?'🛍 Bahan terbeli — pulang ke gerbang rumah dua lantai'
-      :'🏪 Ke Warung Sembako Bu Lastri atau keliling kampung';
+    S.objective=S.carrying?'Pulang ke gerbang rumah':'Warung Sembako Bu Lastri di seberang';
     if(S.carrying)hood.setMarker(8.72,2.6,true);else hood.setMarker(12.55,2.6,true);
   }
   // chunks jump while stirring, settle otherwise; darken with cook
