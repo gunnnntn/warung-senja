@@ -215,22 +215,68 @@ function build(scene){
       cyl(0.035,0.035,1.05,T.woodDark(1,1),sx,0.52,k.z,scene,8);
     }
   });
-  // jalan BERKELOK + trotoar + kerb + selokan kedua sisi
-  ribbon(0,4.0,0.02,T.asphalt(1,1),-36,38,0.30);
+  // jalan BERKELOK + trotoar + kerb + selokan kedua sisi (v7.3 perbagus)
+  ribbon(0,4.0,0.02,T.roadAsphalt(),-36,38,0.22);            // aspal: jejak ban+tambalan+debu tepi
   ribbon(-2.62,1.15,0.035,T.paving(1,1),-36,38,0.5);
   ribbon(2.62,1.15,0.035,T.paving(1,1),-36,38,0.5);
-  ribbon(-2.06,0.14,0.05,T.pastel(605,'#d8c6a4',2,1),-36,38,0.5);
-  ribbon(2.06,0.14,0.05,T.pastel(605,'#d8c6a4',2,1),-36,38,0.5);
-  ribbon(-3.28,0.34,0.015,std(0x4c463c,0.95),-36,38,0.5);   // selokan barat
-  ribbon(3.28,0.34,0.015,std(0x4c463c,0.95),-36,38,0.5);    // selokan timur
-  for(let z=-35;z<37;z+=2.3){ // marka putus-putus mengikuti lengkung
-    const dash=box(0.14,0.014,1.15,std(0xe4ddc8,0.85),roadX(z),0.038,z,scene,false,false);
+  // guiding block trotoar: strip kuning redup aus di tengah trotoar
+  ribbon(-2.62,0.2,0.042,std(0xa8894a,0.92),-36,38,0.5);
+  ribbon(2.62,0.2,0.042,std(0xa8894a,0.92),-36,38,0.5);
+  ribbon(-2.06,0.22,0.07,T.kerbPaint(),-36,38,0.42);         // kerb cat hitam-putih
+  ribbon(2.06,0.22,0.07,T.kerbPaint(),-36,38,0.42);
+  ribbon(-3.28,0.34,0.015,std(0x3d382e,0.95),-36,38,0.5);     // selokan barat
+  ribbon(3.28,0.34,0.015,std(0x3d382e,0.95),-36,38,0.5);      // selokan timur
+  const drainWater=new THREE.MeshPhysicalMaterial({color:0x2e3a36,roughness:0.12,clearcoat:0.8,metalness:0.1});
+  ribbon(-3.28,0.19,0.026,drainWater,-36,38,0.5);             // air selokan memantulkan senja
+  ribbon(3.28,0.19,0.026,drainWater,-36,38,0.5);
+  // garis tepi marka cat aus, offset persis ±1,82 mengikuti lengkung
+  ribbon(-1.8,0.12,0.034,T.roadPaint(),-36,38,0.35);
+  ribbon(1.8,0.12,0.034,T.roadPaint(),-36,38,0.35);
+  for(let z=-35;z<37;z+=2.3){ // marka tengah putus-putus, berhenti di zebra
+    if(Math.abs(z-2.6)<2.4)continue;
+    const dash=box(0.14,0.014,1.15,T.roadPaint(),roadX(z),0.038,z,scene,false,false);
     dash.rotation.y=roadYaw(z);}
-  for(let i=0;i<6;i++){ // zebra cross depan rumah kita -> warung
-    box(0.48,0.014,2.5,std(0xe9e2ce,0.85),9.1+i*0.63,0.038,2.6,scene,false,false);} // span 8.86..12.49 = aspal 8.7..12.7
-  for(let z=-33;z<35;z+=4.6){ // tutup selokan + genangan kecil
-    box(0.42,0.035,0.8,T.iron(),roadX(z)+3.28,0.04,z,scene,false);
-    box(0.42,0.035,0.8,T.iron(),roadX(z+2.3)-3.28,0.04,z+2.3,scene,false);}
+  for(let i=0;i<6;i++){ // zebra cross cat aus depan rumah kita -> warung
+    box(0.48,0.014,2.5,T.roadPaint(),9.1+i*0.63,0.038,2.6,scene,false,false);} // span 8.86..12.49 = aspal 8.7..12.7
+  // garis henti sebelum zebra (lajur kiri arah datang) + ramp trotoar ke zebra
+  const stopLine=box(1.7,0.014,0.32,T.roadPaint(),roadX(0.55)-0.95,0.038,0.55,scene,false,false);
+  stopLine.rotation.y=roadYaw(0.55);
+  [-1,1].forEach(sd=>{ // ramp landai trotoar->aspal di kedua ujung zebra
+    const ramp=box(0.85,0.05,1.5,T.paving(1,2),roadX(2.6)+sd*2.28,0.028,2.6,scene,false);
+    ramp.rotation.z=sd*0.07;ramp.rotation.y=roadYaw(2.6);});
+  // polisi tidur kampung: segmen hitam-kuning aus, rendah, melintang aspal
+  [-2.2,7.6].forEach(z=>{
+    for(let i=0;i<8;i++){const off=-1.75+i*0.5;
+      const seg=cyl(0.075,0.075,0.48,i%2?std(0xc9a83e,0.9):std(0x2c2a27,0.95),
+        roadX(z)+off,0.028,z,scene,12);
+      seg.rotation.z=Math.PI/2;seg.rotation.y=roadYaw(z);seg.scale.y=1;}});
+  // manhole + tambalan permukaan sesekali (di lajur, bukan tengah marka)
+  [[-14.5,0.95],[12.8,-0.95],[24.5,0.9]].forEach(p=>{
+    const mh=cyl(0.32,0.32,0.025,T.iron(),roadX(p[0])+p[1],0.033,p[0],scene,24);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.022,8,28),T.steel());
+    ring.rotation.x=Math.PI/2;ring.position.set(roadX(p[0])+p[1],0.047,p[0]);scene.add(ring);});
+  [[-8.5,-0.9,1.5,2.2],[17.5,0.85,1.3,1.9],[-24,0.8,1.6,2.4]].forEach(p=>{
+    const patch=box(p[2],0.012,p[3],std(0x2b2926,0.97),roadX(p[0])+p[1],0.03,p[0],scene,false,false);
+    patch.rotation.y=roadYaw(p[0])+(p[0]%1)*0.05;});
+  // grill selokan berjeruji + lubang inlet di kerb, selang-seling sisi
+  for(let z=-33;z<35;z+=4.6){
+    [[3.28,z],[-3.28,z+2.3]].forEach(p=>{
+      const gx=roadX(p[1])+p[0];
+      box(0.44,0.03,0.84,T.iron(),gx,0.038,p[1],scene,false);
+      for(let s=0;s<5;s++)box(0.36,0.018,0.07,std(0x1e1c1a,0.9),gx,0.056,p[1]-0.32+s*0.16,scene,false,false);});
+    const iz=z+1.15,sd=(Math.round(z/4.6)%2)?1:-1; // inlet drainase di muka kerb
+    const inlet=box(0.1,0.16,0.72,std(0x201d1a,0.95),roadX(iz)+sd*2.02,0.045,iz,scene,false,false);
+    inlet.rotation.y=roadYaw(iz);}
+  // semak/rumput tepi di LUAR koridor (±3,72), hindari gang & akses zebra
+  const gangZ=[-11,-4.25,2.6,7.25];
+  for(let z=-34;z<37;z+=3.1){
+    if(gangZ.some(gz=>Math.abs(z-gz)<1.7))continue;
+    const sd=(Math.round(z/3.1)%2)?1:-1,x=roadX(z)+sd*3.72;
+    const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(0.34,1),T.leaf());
+    bush.position.set(x,0.3,z);bush.scale.y=0.78;bush.castShadow=true;scene.add(bush);
+    for(let t=0;t<3;t++){const tuft=new THREE.Mesh(new THREE.ConeGeometry(0.13,0.42,7),
+      std(0x5d7042,1));tuft.position.set(x+(t-1)*0.3,0.2,z+(t%2?0.34:-0.3));
+      tuft.rotation.z=(t-1)*0.24;scene.add(tuft);}}
   const yard=new THREE.Mesh(new THREE.PlaneGeometry(1.9,10.4),T.paving(2,8));
   yard.rotation.x=-Math.PI/2;yard.position.set(7.95,0.025,1.65);yard.receiveShadow=true;scene.add(yard);
 
@@ -875,6 +921,15 @@ function build(scene){
     const path=new THREE.Mesh(new THREE.PlaneGeometry(len,1.55),T.paving(8,1));
     path.rotation.x=-Math.PI/2;path.position.set(cx,0.032,z);path.receiveShadow=true;scene.add(path);
     [-0.92,0.92].forEach(dz=>box(len,0.07,0.3,std(0x4c463c,0.95),cx,0.035,z+dz,scene,false));
+    // apron sambungan ke trotoar: pad paving + ramp landai, tanpa celah/tumpang
+    const endX=Math.abs(x1-roadX(z))<Math.abs(x0-roadX(z))?x1:x0;
+    const sd=endX>roadX(z)?1:-1;
+    const pad=box(1.5,0.045,1.9,T.paving(2,2),roadX(z)+sd*2.85,0.04,z,scene,false);
+    pad.rotation.y=roadYaw(z);
+    const ramp=box(0.7,0.04,1.55,T.paving(1,2),roadX(z)+sd*2.15,0.03,z,scene,false);
+    ramp.rotation.z=sd*0.08;ramp.rotation.y=roadYaw(z);
+    // bollard pendek penanda mulut gang, di luar koridor jalan
+    cyl(0.07,0.08,0.62,T.iron(),roadX(z)+sd*3.62,0.31,z+1.05,scene,12);
     for(let x=Math.min(x0,x1)+1.2;x<Math.max(x0,x1)-0.6;x+=2.4)
       potPlant(x,z+(Math.round(x)%2?1.25:-1.25),0.62);
   }
@@ -976,17 +1031,30 @@ function build(scene){
           new THREE.Vector3(poleX(poleZ[i+1]),6.7,poleZ[i+1]),0.7);}
   cable(new THREE.Vector3(poleX(-15),6.7,-15),new THREE.Vector3(7.6,3.6,-8.6),0.45); // sambungan rumah tukang
   cable(new THREE.Vector3(poleX(18.5),6.7,18.5),new THREE.Vector3(13.9,3.6,5.6),0.45); // sambungan warung
-  // lampu jalan di TEPI trotoar sudut kavling (bukan depan warung/akses pembeli)
-  [[-6.2,-1],[14.8,-1],[20,1]].forEach(p=>{
+  // lampu jalan selang-seling sisi, offset persis ±3,55 di luar koridor,
+  // armatur berkap + glow senja + kolam cahaya di aspal (hemat point light)
+  [[-30,-1,0],[-19,1,1],[-6.2,-1,1],[14.8,-1,1],[20,1,0],[27,-1,0],[33,1,0]].forEach(p=>{
     const z=p[0],side=p[1],lx=roadX(z)+side*3.55;
-    cyl(0.06,0.09,5.2,T.iron(),lx,2.6,z,scene,10);
-    const arm=cyl(0.04,0.04,1.35,T.iron(),lx-side*0.6,5.15,z,scene,8);
-    arm.rotation.z=Math.PI/2-side*0.16;
-    const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.11,14,10),
-      new THREE.MeshStandardMaterial({color:0xfff2d0,emissive:0xffd98a,emissiveIntensity:2.6,roughness:0.3}));
-    bulb.position.set(lx-side*1.22,5.02,z);scene.add(bulb);
-    const pl=new THREE.PointLight(0xffd9a0,11,11,1.9);
-    pl.position.set(lx-side*1.22,4.9,z);scene.add(pl);});
+    cyl(0.14,0.18,0.35,T.pastel(605,'#c9bda2',2,1),lx,0.17,z,scene,12); // kaki beton
+    cyl(0.055,0.085,5.2,T.iron(),lx,2.6,z,scene,10);
+    const arm=cyl(0.038,0.038,1.4,T.iron(),lx-side*0.62,5.18,z,scene,8);
+    arm.rotation.z=Math.PI/2-side*0.14;
+    const headX=lx-side*1.28;
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(0.24,0.2,14),T.iron());
+    cap.position.set(headX,5.22,z);cap.castShadow=true;scene.add(cap);
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.095,14,10),
+      new THREE.MeshStandardMaterial({color:0xfff2d0,emissive:0xffc978,emissiveIntensity:3.0,roughness:0.3}));
+    bulb.position.set(headX,5.08,z);scene.add(bulb);
+    if(!shadowTex){shadowTex=T.tex(T.softCircle());shadowTex.wrapS=shadowTex.wrapT=THREE.ClampToEdgeWrapping;}
+    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:shadowTex,color:0xffbe78,
+      transparent:true,opacity:0.5,depthWrite:false,blending:THREE.AdditiveBlending}));
+    glow.scale.setScalar(1.7);glow.position.set(headX,5.08,z);scene.add(glow);
+    const pool=new THREE.Mesh(new THREE.PlaneGeometry(4.6,5.6),
+      new THREE.MeshBasicMaterial({map:shadowTex,color:0xffa95e,transparent:true,opacity:0.16,
+        depthWrite:false,blending:THREE.AdditiveBlending}));
+    pool.rotation.x=-Math.PI/2;pool.position.set(headX,0.045,z);pool.renderOrder=2;scene.add(pool);
+    if(p[2]){const pl=new THREE.PointLight(0xffd9a0,11,11,1.9);
+      pl.position.set(headX,4.9,z);scene.add(pl);}});
 
 
   // objective marker (bouncing cone + ring)

@@ -135,7 +135,7 @@ if(play){
       log.voiceTypes=Object.keys(window.WS_AUDIO.voiceTypes||{}).length;
       log.npcCount=W.hood.npcSpots.length;
       log.assertions={dialogBuyBlocked:log.dialogOpen===true&&log.hudDialog.dialog===true&&log.buyBlockedInDialog===true,
-        version:log.version==='7.2.0',
+        version:log.version==='7.3.0',
         layout:log.layoutAudit.residentHouses===14&&log.layoutAudit.totalBuildings===16&&log.layoutAudit.overlaps.length===0&&log.layoutAudit.roadViolations.length===0&&log.layoutAudit.fieldOverlaps.length===0,
         hudKitchen:log.hudKitchen.bottom&&log.hudKitchen.ingredients&&log.hudKitchen.recipe&&log.hudKitchen.orders&&!log.hudKitchen.compact,
         hudOutside:!log.hudOutside.bottom&&!log.hudOutside.ingredients&&!log.hudOutside.recipe&&!log.hudOutside.orders&&log.hudOutside.compact,

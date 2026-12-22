@@ -186,12 +186,62 @@ function asphaltCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext(
     x.beginPath();x.moveTo(px,py);for(let s=0;s<5;s++){px+=(r()-0.5)*52;py+=(r()-0.5)*52;x.lineTo(px,py);}x.stroke();}
   return c;}
 function pavingCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
-  const cols=['#9a8d7c','#8d8070','#a39885','#94876f'];
-  for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){x.fillStyle=cols[(tx*2+ty)%4];x.fillRect(tx*64,ty*64,64,64);
+  const cols=['#9a8d7c','#8d8070','#a39885','#94876f','#a89a80','#857763'];
+  for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){x.fillStyle=cols[(tx*2+ty*3)%6];x.fillRect(tx*64,ty*64,64,64);
     x.save();x.beginPath();x.rect(tx*64,ty*64,64,64);x.clip();
     blotch(x,r,256,256,8,['#7a6e5c','#b0a28c','#6e6252'],0.12,0.28,6,24);
-    speckle(x,r,256,256,220,['#5f5546','#c0b29a'],1.8);x.restore();
-    x.strokeStyle='#574c3e';x.lineWidth=4;x.strokeRect(tx*64+1,ty*64+1,62,62);}
+    // lumut halus di sudut ubin + ubin retak sesekali (trotoar kampung hidup)
+    blotch(x,r,256,256,5,['rgba(86,104,58,0.55)','rgba(70,88,48,0.5)'],0.15,0.35,4,14);
+    speckle(x,r,256,256,220,['#5f5546','#c0b29a'],1.8);
+    if(r()<0.22){x.strokeStyle='rgba(60,50,40,0.7)';x.lineWidth=1.2;let px=tx*64+r()*64,py=ty*64;
+      x.beginPath();x.moveTo(px,py);for(let s=0;s<4;s++){px+=(r()-0.5)*30;py+=16;x.lineTo(px,py);}x.stroke();}
+    x.restore();
+    x.strokeStyle='#4e4436';x.lineWidth=5;x.strokeRect(tx*64+1,ty*64+1,62,62);
+    x.strokeStyle='rgba(226,212,184,0.28)';x.lineWidth=1;x.strokeRect(tx*64+5,ty*64+5,54,54);}
+  return c;}
+// Aspal jalan utama: sumbu canvas X = melintang jalan (u ribbon 0..1),
+// Y = memanjang. Jejak ban dua lajur, tambalan, sambungan tar, debu tepi.
+function roadAsphaltCanvas(seed){const r=rng(seed),c=canvas(512,512),x=c.getContext('2d');
+  x.fillStyle='#222428';x.fillRect(0,0,512,512);
+  blotch(x,r,512,512,70,['rgba(22,20,18,0.55)','rgba(96,90,80,0.4)','rgba(64,60,54,0.5)'],0.14,0.34,16,90);
+  // jejak roda mengkilap halus di lajur kiri/kanan (offset ±0.95 dari tengah)
+  [0.26,0.38,0.62,0.74].forEach(u=>{
+    const g=x.createLinearGradient((u-0.045)*512,0,(u+0.045)*512,0);
+    g.addColorStop(0,'rgba(18,17,15,0)');g.addColorStop(0.5,'rgba(18,17,15,0.34)');g.addColorStop(1,'rgba(18,17,15,0)');
+    x.fillStyle=g;x.fillRect((u-0.045)*512,0,0.09*512,512);});
+  // tambalan aspal persegi lebih gelap + tepi tar
+  for(let i=0;i<5;i++){const px=40+r()*380,py=r()*512,pw=60+r()*130,ph=44+r()*90;
+    x.fillStyle='rgba(24,23,21,0.85)';x.fillRect(px-3,py-3,pw+6,ph+6);
+    x.fillStyle='#2c2a27';x.fillRect(px,py,pw,ph);
+    x.save();x.beginPath();x.rect(px,py,pw,ph);x.clip();
+    speckle(x,r,512,512,700,['#1e1c1a','#45423c','#57534a'],1.7);x.restore();}
+  // sambungan tar memanjang + retak rambut
+  for(let i=0;i<4;i++){x.strokeStyle='rgba(16,15,13,0.8)';x.lineWidth=2.5+r()*2;
+    let px=60+r()*392;x.beginPath();x.moveTo(px,-10);
+    for(let py=0;py<=522;py+=64){px+=(r()-0.5)*22;x.lineTo(px,py);}x.stroke();}
+  for(let i=0;i<16;i++){x.strokeStyle='rgba(18,16,14,0.6)';x.lineWidth=1;
+    let px=r()*512,py=r()*512;x.beginPath();x.moveTo(px,py);
+    for(let s=0;s<6;s++){px+=(r()-0.5)*56;py+=(r()-0.5)*56;x.lineTo(px,py);}x.stroke();}
+  // debu/pasir menumpuk di tepi aspal dekat kerb
+  [0,512].forEach(ex=>{const g=x.createLinearGradient(ex,0,ex+(ex? -46:46),0);
+    g.addColorStop(0,'rgba(150,132,104,0.42)');g.addColorStop(1,'rgba(150,132,104,0)');
+    x.fillStyle=g;x.fillRect(ex?466:0,0,46,512);});
+  speckle(x,r,512,512,15000,['#232120','#4a4741','#5d5950','#191817','#6a655a'],1.9);
+  return c;}
+// Cat marka aus: putih tulang, aspal mengintip, tidak neon
+function roadPaintCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  x.fillStyle='#ece4cc';x.fillRect(0,0,256,256);
+  blotch(x,r,256,256,46,['rgba(190,178,148,0.6)','rgba(240,234,214,0.7)','rgba(150,140,116,0.5)'],0.18,0.42,8,44);
+  speckle(x,r,256,256,2600,['#3a3733','#57534a','#8a8272'],2.0); // cat mengelupas
+  for(let i=0;i<26;i++){x.fillStyle='rgba(52,49,45,0.55)';
+    x.beginPath();x.ellipse(r()*256,r()*256,2+r()*9,1.5+r()*5,r()*3,0,6.3);x.fill();}
+  return c;}
+// Kerb cat hitam-putih bergantian (sumbu Y canvas = memanjang jalan)
+function kerbCanvas(seed){const r=rng(seed),c=canvas(128,256),x=c.getContext('2d');
+  for(let i=0;i<4;i++){x.fillStyle=i%2?'#2e2c2a':'#d9d2be';x.fillRect(0,i*64,128,64);
+    x.fillStyle='rgba(0,0,0,0.35)';x.fillRect(0,i*64,128,3);}
+  blotch(x,r,128,256,40,['rgba(90,78,60,0.5)','rgba(40,38,34,0.45)'],0.15,0.38,6,30);
+  speckle(x,r,128,256,1600,['#4a443a','#8a7f6c','#242220'],1.8);
   return c;}
 function bannerCanvas(){const r=rng(301),c=canvas(1024,192),x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,192);g.addColorStop(0,'#1e6a4a');g.addColorStop(1,'#14503a');
@@ -294,6 +344,10 @@ window.WS_TEX={
   oil:()=>mat('oil',()=>oilCanvas(219),{rx:2,ry:2,nStr:1.4,rough:0.08,metal:0.05,transparent:true,opacity:0.9,physical:true,clearcoat:1})
   ,wokIron:()=>mat('wokIron',()=>wokIronCanvas(221),{rx:3,ry:1,nStr:1.9,rough:0.46,metal:0.78,side:THREE.DoubleSide}),
   asphalt:(rx,ry)=>mat('asphalt',()=>asphaltCanvas(303),{rx,ry,nStr:2.0,rough:0.97}),
+  // tint dingin melawan matahari senja oranye: aspal tetap abu, bukan hijau
+  roadAsphalt:()=>mat('roadAsphalt',()=>roadAsphaltCanvas(311),{nStr:2.0,rough:0.96,color:0x6484ad}),
+  roadPaint:()=>mat('roadPaint',()=>roadPaintCanvas(313),{nStr:1.2,rough:0.88}),
+  kerbPaint:()=>mat('kerbPaint',()=>kerbCanvas(317),{nStr:1.6,rough:0.92}),
   paving:(rx,ry)=>mat('paving',()=>pavingCanvas(305),{rx,ry,nStr:2.2,rough:0.9}),
   banner:()=>{if(!bannerMaterial)bannerMaterial=new THREE.MeshStandardMaterial({map:tex(bannerCanvas()),roughness:0.85,side:THREE.DoubleSide});return bannerMaterial;},
   batik:()=>mat('batik',()=>batikCanvas(307),{rx:2,ry:2,nStr:1.5,rough:0.97,side:THREE.DoubleSide}),
