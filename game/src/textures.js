@@ -199,6 +199,27 @@ function pavingCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('
     x.strokeStyle='#4e4436';x.lineWidth=5;x.strokeRect(tx*64+1,ty*64+1,62,62);
     x.strokeStyle='rgba(226,212,184,0.28)';x.lineWidth=1;x.strokeRect(tx*64+5,ty*64+5,54,54);}
   return c;}
+// Ubin teras/pelataran kavling: krem + terakota bermotif, SENGAJA beda
+// dari paving trotoar abu-coklat dan aspal gelap agar tepi jalan terbaca
+// (Gun 22 Des 2026: lantai coklat-coklat jangan mengaburkan tepi jalan).
+function terasTileCanvas(seed){const r=rng(seed),c=canvas(256,256),x=c.getContext('2d');
+  for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){
+    const alt=(tx+ty)%2===0;
+    x.fillStyle=alt?'#e3d2ab':'#b4663e';x.fillRect(tx*64,ty*64,64,64);
+    x.save();x.beginPath();x.rect(tx*64,ty*64,64,64);x.clip();
+    blotch(x,r,256,256,6,alt?['rgba(190,160,110,0.5)','rgba(240,226,190,0.5)']
+      :['rgba(140,72,40,0.55)','rgba(205,130,85,0.5)'],0.14,0.3,6,22);
+    speckle(x,r,256,256,150,alt?['#c9b183','#f2e6c4']:['#8f4c2a','#d99a68'],1.6);
+    // motif belah ketupat tengah ubin
+    x.strokeStyle=alt?'rgba(160,96,58,0.75)':'rgba(238,220,180,0.8)';x.lineWidth=3;
+    x.beginPath();const cx=tx*64+32,cy=ty*64+32;
+    x.moveTo(cx,cy-17);x.lineTo(cx+17,cy);x.lineTo(cx,cy+17);x.lineTo(cx-17,cy);
+    x.closePath();x.stroke();
+    x.fillStyle=alt?'rgba(160,96,58,0.8)':'rgba(238,220,180,0.85)';
+    x.beginPath();x.arc(cx,cy,4.5,0,7);x.fill();
+    x.restore();
+    x.strokeStyle='#5d4630';x.lineWidth=5;x.strokeRect(tx*64+1,ty*64+1,62,62);}
+  return c;}
 // Aspal jalan utama: sumbu canvas X = melintang jalan (u ribbon 0..1),
 // Y = memanjang. Jejak ban dua lajur, tambalan, sambungan tar, debu tepi.
 function roadAsphaltCanvas(seed){const r=rng(seed),c=canvas(512,512),x=c.getContext('2d');
@@ -349,6 +370,7 @@ window.WS_TEX={
   roadPaint:()=>mat('roadPaint',()=>roadPaintCanvas(313),{nStr:1.2,rough:0.88}),
   kerbPaint:()=>mat('kerbPaint',()=>kerbCanvas(317),{nStr:1.6,rough:0.92}),
   paving:(rx,ry)=>mat('paving',()=>pavingCanvas(305),{rx,ry,nStr:2.2,rough:0.9}),
+  terasTile:(rx,ry)=>mat('terasTile',()=>terasTileCanvas(319),{rx,ry,nStr:1.6,rough:0.72}),
   banner:()=>{if(!bannerMaterial)bannerMaterial=new THREE.MeshStandardMaterial({map:tex(bannerCanvas()),roughness:0.85,side:THREE.DoubleSide});return bannerMaterial;},
   batik:()=>mat('batik',()=>batikCanvas(307),{rx:2,ry:2,nStr:1.5,rough:0.97,side:THREE.DoubleSide}),
   pastel:(seed,base,rx,ry)=>mat('pastel'+base,()=>pastelCanvas(seed,base),{rx:rx||2,ry:ry||2,nStr:1.5,rough:0.96,sharedNormal:true}), // warna beda, normal map bersama: loading cepat

@@ -731,5 +731,5 @@ tick();
 window.__warung={state:S,addIngredient,serve,trash,setHeat,armSpice,spawnOrder,
   goOut,goToShop,returnHome,buyIngredient,buyPack,interact,talkTo,nearestNpc,chefPos,hood,
   start:()=>{window.WS_HUD.hideTutorial();startDay(1,false);},closeDialog,
-  setStir:v=>{S.stirring=!!v;},setCam,autosave,loadSave,getCam:()=>camMode,chef,scene,camera,renderer,version:'7.3.0'};
+  setStir:v=>{S.stirring=!!v;},setCam,autosave,loadSave,getCam:()=>camMode,chef,scene,camera,renderer,version:'7.4.0'};
 })();
