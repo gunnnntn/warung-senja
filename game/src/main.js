@@ -264,7 +264,7 @@ function goOut(){
   S.mode='walk';S.stirring=false;Object.keys(keys).forEach(x=>keys[x]=false);window.WS_HUD.hideDialog();window.WS_HUD.update(S);window.WS_AUDIO.unlock();
   queuePath([[4.6,2.6],[6.55,2.6]],()=>{
     hood.doorTarget=-1.95;window.WS_AUDIO.door();
-    delayGame(650,()=>{queuePath([[7.7,2.6],[8.72,2.6],[9.4,2.6]],()=>{
+    delayGame(650,()=>{queuePath([[7.7,2.6],[9.4,2.6]],()=>{
       S.mode='outside';window.WS_HUD.update(S);
       window.WS_HUD.toast('Di luar! Jalan WASD menyeberang ke Warung Sembako Bu Lastri','good');
     });});
@@ -277,15 +277,15 @@ function goToShop(){
   if(S.mode==='kitchen'){if(!goOut())return false;
     const gen=journeyGen;const iv=setInterval(()=>{if(gen!==journeyGen||!S.playing){clearInterval(iv);return;}
       if(S.mode==='outside'&&!S.paused){clearInterval(iv);
-      S.mode='walk';queuePath([[10.7,2.6],[12.45,2.6]],()=>{S.mode='outside';});}},200);
+      S.mode='walk';queuePath([[10.7,2.6],[14.05,2.6]],()=>{S.mode='outside';});}},200);
     return true;}
-  S.mode='walk';queuePath([[10.7,2.6],[12.45,2.6]],()=>{S.mode='outside';});
+  S.mode='walk';queuePath([[10.7,2.6],[14.05,2.6]],()=>{S.mode='outside';});
   return true;
 }
 function returnHome(){
   if(!S.playing||S.paused||S.mode!=='outside')return false;
   S.mode='walk';Object.keys(keys).forEach(x=>keys[x]=false);window.WS_HUD.hideDialog();
-  queuePath([[10.7,2.6],[8.72,2.6],[7.7,2.6]],()=>{
+  queuePath([[10.7,2.6],[7.7,2.6]],()=>{
     hood.doorTarget=-1.95;window.WS_AUDIO.door();
     delayGame(650,()=>{queuePath([[6.4,2.6],[4.4,2.2],[2.02,1.38]],()=>{
       hood.doorTarget=0;window.WS_AUDIO.door();
@@ -383,8 +383,8 @@ function interact(){
     const spot=nearestNpc();
     if(spot)return talkTo(spot);
     if(S.nearShop)return buyPack();
-    if(Math.hypot(chefPos.x-8.72,chefPos.z-2.6)<1.7)return returnHome();
-    window.WS_HUD.toast('Dekati warga untuk ngobrol (E), warung untuk beli, gerbang rumah untuk pulang','warn');
+    if(Math.hypot(chefPos.x-7.55,chefPos.z-2.6)<1.7)return returnHome();
+    window.WS_HUD.toast('Dekati warga untuk ngobrol (E), warung untuk beli, pintu rumah untuk pulang','warn');
   }
   return false;
 }
@@ -530,12 +530,12 @@ function setupShot(n){
     S.prompt='Jalan <b>WASD</b> keliling kampung';}
   if(n===6){fillWok(['mie','telur'],24,1);
     S.mode='outside';S.moving=false;S.nearShop=true;S.carrying=true;
-    chefPos.x=12.45;chefPos.z=2.6;chefPos.rotY=-Math.PI/2;
+    chefPos.x=14.0;chefPos.z=2.6;chefPos.rotY=-Math.PI/2;
     hood.owner.trigger('serve');hood.bag.visible=true;
-    hood.bag.position.set(13.15,1.05,2.6);
+    hood.bag.position.set(14.15,1.05,2.6);
     S.stock={nasi:4,mie:5,telur:3,ayam:4,cabai:5,bawang:6,sayur:4,kecap:5};
     S.objective='Warung Sembako Bu Lastri';
-    S.prompt='Pulang lewat gerbang, tekan <b>E</b> masuk rumah';
+    S.prompt='Pulang lewat pintu, tekan <b>E</b> masuk rumah';
     const lastri=window.WS_NPCS.byId('lastri');
     window.WS_HUD.showDialog(lastri,'Nah gitu dong, kantongnya penuh. Hati-hati nyeberangnya ya, Nak. Masak yang enak!',lastri.choices,()=>{});}
   if(n===7){fillWok(['mie','telur'],24,1);
@@ -619,8 +619,7 @@ function tick(){
       const R=0.28;
       const blocked=(x,z)=>{
         if(x>-7.1-R&&x<7.14+R&&z>-3.4-R&&z<6.78+R)return true; // rumah kita asli
-        if(x>13.0-R&&x<19.4+R&&z>-0.6-R&&z<5.8+R)return true; // warung + etalase
-        if(Math.abs(x-8.72)<0.18+R&&z>-3.2&&z<6.7&&!(z>2.0&&z<3.2))return true; // pagar, celah gerbang
+        if(x>14.0-R&&x<20.4+R&&z>-0.6-R&&z<5.8+R)return true; // warung + etalase
         if(hood.npcSpots.some(sp=>Math.hypot(x-sp.x,z-sp.z)<0.45))return true;
         return hood.LAYOUT.some(k=>{
           if(!(k.type==='resident'||k.type.startsWith('npc-')))return false;
@@ -652,7 +651,7 @@ function tick(){
   }
   // proximity / objective / prompt / marker
   if(S.dialogOpen&&S.dialogSpot&&(S.mode!=='outside'||Math.hypot(chefPos.x-S.dialogSpot.x,chefPos.z-S.dialogSpot.z)>3.4))closeDialog();
-  const nearShopNow=S.mode==='outside'&&chefPos.x>11.7&&chefPos.x<13.2&&chefPos.z>0&&chefPos.z<5.2;
+  const nearShopNow=S.mode==='outside'&&chefPos.x>12.7&&chefPos.x<14.2&&chefPos.z>0&&chefPos.z<5.2;
   if(nearShopNow!==S.nearShop){S.nearShop=nearShopNow;window.WS_HUD.update(S);}
   const lowStock=Object.keys(S.stock).filter(k=>S.stock[k]<=2);
   if(SHOT){/* poses set objective/prompt */}
@@ -663,20 +662,20 @@ function tick(){
   }else if(S.dialogOpen){
     S.prompt='Tekan <b>E</b>/<b>Esc</b> tutup obrolan';
     S.objective='';
-    hood.setMarker(12.55,2.6,false);
+    hood.setMarker(14.3,2.6,false);
   }else if(S.mode==='outside'&&S.nearShop){
     const npcNear=nearestNpc();
     S.prompt=npcNear?`Tekan <b>E</b> ngobrol ${npcNear.data.name} · <b>F</b> beli Paket +3 (${packPrice()} koin)`
       :`Tekan <b>F</b> beli Paket +3 (${packPrice()} koin) · atau klik daftar`;
     S.objective='Warung Sembako Bu Lastri';
-    hood.setMarker(12.55,2.6,false);
+    hood.setMarker(14.3,2.6,false);
   }else if(S.mode!=='kitchen'){
     const npcNear=nearestNpc();
-    const nearGate=Math.hypot(chefPos.x-8.72,chefPos.z-2.6)<1.7;
+    const nearGate=Math.hypot(chefPos.x-7.55,chefPos.z-2.6)<1.7;
     S.prompt=npcNear?`Tekan <b>E</b> ngobrol sama ${npcNear.data.name}`
-      :(nearGate?'Tekan <b>E</b> masuk rumah':'Jalan <b>WASD</b> keliling kampung · gerbang rumah di seberang warung');
-    S.objective=S.carrying?'Pulang ke gerbang rumah':'Warung Sembako Bu Lastri di seberang';
-    if(S.carrying)hood.setMarker(8.72,2.6,true);else hood.setMarker(12.55,2.6,true);
+      :(nearGate?'Tekan <b>E</b> masuk rumah':'Jalan <b>WASD</b> keliling kampung · pintu rumah di seberang warung');
+    S.objective=S.carrying?'Pulang ke pintu rumah':'Warung Sembako Bu Lastri di seberang';
+    if(S.carrying)hood.setMarker(7.55,2.6,true);else hood.setMarker(14.3,2.6,true);
   }
   // chunks jump while stirring, settle otherwise; darken with cook
   const cookF=Math.min(1,S.cook/125);
@@ -732,5 +731,5 @@ tick();
 window.__warung={state:S,addIngredient,serve,trash,setHeat,armSpice,spawnOrder,
   goOut,goToShop,returnHome,buyIngredient,buyPack,interact,talkTo,nearestNpc,chefPos,hood,
   start:()=>{window.WS_HUD.hideTutorial();startDay(1,false);},closeDialog,
-  setStir:v=>{S.stirring=!!v;},setCam,autosave,loadSave,getCam:()=>camMode,chef,scene,camera,renderer,version:'7.1.0'};
+  setStir:v=>{S.stirring=!!v;},setCam,autosave,loadSave,getCam:()=>camMode,chef,scene,camera,renderer,version:'7.2.0'};
 })();
