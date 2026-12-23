@@ -212,7 +212,7 @@
     .topbar{gap:11px;font-size:13.5px;padding:8px 13px;max-width:97vw;overflow:hidden}.brand{font-size:16px}
     .objective{display:none}
     .orders{width:184px;top:62px;left:8px}.recipe{width:164px;top:62px;right:8px;padding:10px 12px}
-    .bottombar{left:50%;width:97vw;gap:10px;padding:9px 11px;bottom:92px;flex-wrap:wrap;justify-content:center}
+    .bottombar{left:50%;width:97vw;gap:10px;padding:9px 11px;bottom:110px;flex-wrap:wrap;justify-content:center}
     .meter-wrap{width:min(300px,52vw)}.heat-btns button{padding:7px 9px}
     .action-btns{flex-direction:row}.serve{padding:10px 16px}.trash{padding:9px 12px}
     .hint{display:none}.ing-row{left:50%;transform:translateX(-50%);bottom:10px;width:97vw;grid-template-columns:repeat(4,1fr)}
@@ -241,6 +241,75 @@
   @media (max-height:500px){
     .card{max-height:94vh;overflow:auto;padding:16px 22px}.card ol{line-height:1.35}
     .objective{display:none}.orders{top:56px}.recipe{top:56px}
+  }
+
+  /* v7.5 HP: panel bawah ramping, kartu order ketiga tidak tertutup (audit 24 Des 2026).
+     Ukuran dirancang dulu: kartu kompak ~66px x3 + gap = 208px dari top:52 -> dasar 260px;
+     panel bawah grid 2 baris ~142px di atas baris bahan 94px -> tepi atas ~388px @360x640. */
+  @media (max-width:640px){
+    .topbar{left:8px;transform:none;max-width:calc(100vw - 66px)}
+    .orders{top:52px;width:156px;gap:5px;max-height:none;overflow:visible}
+    .order-card{padding:6px 9px;border-radius:11px}
+    .oc-name{font-size:13px}.oc-dish{font-size:12px}
+    .patience{height:6px;margin-top:3px}
+    .oc-mood{font-size:11px;margin-top:1px}
+    .recipe{top:52px;width:142px;padding:8px 10px;max-height:none;overflow:visible}
+    .recipe-title{font-size:15px;margin-bottom:4px}
+    .chk{font-size:12.5px;padding:1.5px 0;gap:6px}
+    .chk .box{width:16px;height:16px;font-size:12px}
+    .recipe-note{font-size:11.5px;margin-top:4px}
+    .bottombar{bottom:calc(110px + env(safe-area-inset-bottom));width:96vw;padding:8px 10px;
+      display:grid;grid-template-columns:auto 1fr;grid-template-areas:"meter meter" "heat actions";
+      gap:6px 10px;align-items:center;justify-content:stretch}
+    .meter-wrap{grid-area:meter;width:auto}
+    .meter-labels{font-size:11.5px;margin-bottom:2px}
+    .meter{height:13px}.needle{height:17px}
+    .cook-state{font-size:13.5px;margin-top:3px;min-height:16px}
+    .heat-wrap{grid-area:heat}
+    .heat-label{display:none}
+    .heat-btns{gap:5px}
+    .heat-btns button{font-size:12.5px;padding:6px 8px}
+    .stir-hint{font-size:11px;margin-top:2px;text-align:left}
+    .action-btns{grid-area:actions;flex-direction:row;justify-content:flex-end;gap:6px}
+    .serve{font-size:15px;padding:8px 14px;min-height:44px}
+    .trash{padding:8px 10px;font-size:13.5px}
+    .bottombar .key{display:none}
+    .exit-btn{position:absolute;top:-52px;right:0;min-height:44px;padding:8px 16px;
+      border-radius:999px;background:rgba(26,16,10,.88);border-color:rgba(244,207,142,.65);
+      font-weight:bold;color:#ffe9bd;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+  }
+  /* HP landscape: order sebaris di atas, bahan 8 kolom sebaris, panel satu baris */
+  @media (orientation:landscape) and (max-height:500px){
+    .topbar{top:6px;padding:5px 12px;font-size:12.5px;gap:10px}.brand{font-size:15px}
+    .orders{top:48px;left:8px;flex-direction:row;gap:5px;width:auto;max-height:none;overflow:visible}
+    .order-card{width:148px;padding:6px 9px;border-radius:11px}
+    .oc-plate{display:none}
+    .oc-name{font-size:13px}.oc-dish{font-size:12px}
+    .patience{height:6px;margin-top:3px}
+    .oc-mood{font-size:11px;margin-top:1px}
+    .recipe{top:48px;right:8px;width:150px;padding:8px 10px;max-height:none;overflow:visible}
+    .recipe-title{font-size:15px;margin-bottom:4px}
+    .chk{font-size:12.5px;padding:1.5px 0;gap:6px}
+    .chk .box{width:16px;height:16px;font-size:12px}
+    .recipe-note{font-size:11.5px;margin-top:4px}
+    .ing-row{bottom:6px;width:98vw;grid-template-columns:repeat(8,1fr);gap:5px}
+    .ing-btn{font-size:11.5px;padding:4px 6px}
+    .bottombar{bottom:56px;width:98vw;flex-wrap:nowrap;gap:12px;padding:7px 12px;justify-content:space-between}
+    .meter-wrap{flex:1 1 auto;width:auto;min-width:150px}
+    .meter-labels{font-size:11.5px;margin-bottom:2px}
+    .meter{height:12px}.needle{height:16px}
+    .cook-state{font-size:13px;margin-top:2px;min-height:15px}
+    .heat-label{display:none}
+    .heat-btns button{font-size:12.5px;padding:6px 8px}
+    .stir-hint{font-size:11px;margin-top:2px;white-space:nowrap}
+    .action-btns{flex-direction:row;gap:6px}
+    .serve{font-size:15px;padding:8px 14px;min-height:44px}
+    .trash{padding:8px 10px;font-size:13px}
+    .bottombar .key{display:none}
+    .prompt{bottom:150px}
+  }
+  @media (pointer:coarse){
+    .ing-btn .key,.chk .key{display:none}
   }
   @media (prefers-reduced-motion:reduce){
     .serve.ready,.prompt{animation:none}.toast,.order-card,.patience-fill,.combo,.needle{transition:none}

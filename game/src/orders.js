@@ -29,10 +29,12 @@ const CUSTOMERS=[
   {name:'Dek Fajar', kind:'normal', patience:0.95, tip:1.2},
 ];
 let orderSeq=0;
-function makeOrder(day,rng,force){
+function makeOrder(day,rng,force,excludeNames){
   const pool=RECIPES.filter(r=>r.unlockDay<=day);
   const recipe=force&&force.recipe?force.recipe:pool[Math.floor(rng()*pool.length)];
-  const cust=force&&force.customer?force.customer:CUSTOMERS[Math.floor(rng()*CUSTOMERS.length)];
+  let custPool=CUSTOMERS.filter(c=>!excludeNames||!excludeNames.includes(c.name));
+  if(!custPool.length)custPool=CUSTOMERS;
+  const cust=force&&force.customer?force.customer:custPool[Math.floor(rng()*custPool.length)];
   const big=force&&force.big!==undefined?force.big:(day>=2&&rng()<0.16);
   const base=52+recipe.items.length*7; // seconds of patience at normal
   const patience=base*cust.patience*(big?1.45:1);

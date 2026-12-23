@@ -51,6 +51,8 @@ if(play){
       log.hudKitchen=hudState();
       log.layoutAudit=W.hood.auditLayout();
       log.orders0=W.state.orders.map(o=>o.recipe.name);
+      while(W.state.orders.length<3)W.spawnOrder();
+      log.uniqueCustomers=new Set(W.state.orders.map(o=>o.customer.name)).size===W.state.orders.length;
       const active=W.state.orders.find(o=>o.uid===W.state.activeUid);
       log.active=active.recipe.name;
       const wrong=['nasi','mie','telur','ayam','cabai','bawang','sayur','kecap'].find(id=>!active.recipe.items.includes(id));
@@ -135,7 +137,7 @@ if(play){
       log.voiceTypes=Object.keys(window.WS_AUDIO.voiceTypes||{}).length;
       log.npcCount=W.hood.npcSpots.length;
       log.assertions={dialogBuyBlocked:log.dialogOpen===true&&log.hudDialog.dialog===true&&log.buyBlockedInDialog===true,
-        version:log.version==='7.4.0',
+        version:log.version==='7.5.0',
         layout:log.layoutAudit.residentHouses===14&&log.layoutAudit.totalBuildings===16&&log.layoutAudit.overlaps.length===0&&log.layoutAudit.roadViolations.length===0&&log.layoutAudit.fieldOverlaps.length===0,
         hudKitchen:log.hudKitchen.bottom&&log.hudKitchen.ingredients&&log.hudKitchen.recipe&&log.hudKitchen.orders&&!log.hudKitchen.compact,
         hudOutside:!log.hudOutside.bottom&&!log.hudOutside.ingredients&&!log.hudOutside.recipe&&!log.hudOutside.orders&&log.hudOutside.compact,
@@ -143,7 +145,7 @@ if(play){
         hudHome:log.hudHome.bottom&&log.hudHome.ingredients,
         cooking:log.wrongRejected&&log.extraServeRejected&&log.served&&log.coinsGained>0&&log.burnt&&log.wokAfterTrash===0,
         journey:log.modeOutside==='outside'&&log.nearShop&&log.buyPack&&log.stockGain===24&&log.carrying&&log.modeHome==='kitchen'&&log.cookAgainServed,
-        systems:log.invalidBuy&&log.autosaved&&log.loadSave&&log.pauseHolds&&log.pauseOverlay&&log.pauseResumed&&log.tutorialFocus==='btn-start'&&log.tutorialInert&&log.pauseFocus==='btn-mute'&&log.muteLabelSync&&log.touchControls>=6&&log.touchPauseExit&&log.relationCap<=12&&log.voiceTypes>=10&&log.npcCount===10
+        systems:log.uniqueCustomers&&log.invalidBuy&&log.autosaved&&log.loadSave&&log.pauseHolds&&log.pauseOverlay&&log.pauseResumed&&log.tutorialFocus==='btn-start'&&log.tutorialInert&&log.pauseFocus==='btn-mute'&&log.muteLabelSync&&log.touchControls>=6&&log.touchPauseExit&&log.relationCap<=12&&log.voiceTypes>=10&&log.npcCount===10
       };
       log.pass=Object.values(log.assertions).every(Boolean);
       log.chefHome={x:Math.round(W.chefPos.x*10)/10,z:Math.round(W.chefPos.z*10)/10};

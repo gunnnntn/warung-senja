@@ -98,7 +98,7 @@ function setPaused(v,announce){
 }
 
 function spawnOrder(force){
-  const o=window.WS_DATA.makeOrder(S.day,rng,force);
+  const o=window.WS_DATA.makeOrder(S.day,rng,force,S.orders.map(x=>x.customer.name));
   o.patienceMax*=1+S.upgrades.sabar*0.2;o.patience=o.patienceMax;
   S.orders.push(o);
   if(!S.activeUid)S.activeUid=o.uid;
@@ -731,5 +731,5 @@ tick();
 window.__warung={state:S,addIngredient,serve,trash,setHeat,armSpice,spawnOrder,
   goOut,goToShop,returnHome,buyIngredient,buyPack,interact,talkTo,nearestNpc,chefPos,hood,
   start:()=>{window.WS_HUD.hideTutorial();startDay(1,false);},closeDialog,
-  setStir:v=>{S.stirring=!!v;},setCam,autosave,loadSave,getCam:()=>camMode,chef,scene,camera,renderer,version:'7.4.0'};
+  setStir:v=>{S.stirring=!!v;},setCam,autosave,loadSave,getCam:()=>camMode,chef,scene,camera,renderer,version:'7.5.0'};
 })();
